@@ -36,11 +36,13 @@ const surfaceOf = (ruby) => ruby.map(([t]) => t).join('');
 const readingOf = (ruby) => ruby.map(([t, r]) => (r == null ? t : r)).join('');
 
 const seen = new Set();
-for (const a of R.a) {
+if (!process.argv[2]) require('../data/stories.js');
+const articles = R.a.concat(window.JLPT_STORIES || []);
+for (const a of articles) {
   const at = a.i || '?';
   if (seen.has(a.i)) fail(at, '기사 id 가 중복이다');
   seen.add(a.i);
-  if (!a.u) fail(at, '원문 주소가 없다 — CC BY 요구사항이다');
+  if (!a.original && !a.u) fail(at, '원문 주소가 없다 — CC BY 요구사항이다');
   if (!a.to) fail(at, '제목 번역이 없다');
   if (!a.t || !a.t.length) fail(at, '제목 루비가 없다');
   if (a.n !== a.s.length) fail(at, 'n=' + a.n + ' 인데 문장은 ' + a.s.length + '개다');
@@ -69,11 +71,11 @@ for (const a of R.a) {
   }
 }
 
-const nS = R.a.reduce((s, a) => s + a.n, 0);
+const nS = articles.reduce((s, a) => s + a.n, 0);
 if (bad.length) {
-  console.error('data/reading.js  기사 ' + R.a.length + '개 · 문장 ' + nS + '개 — 문제 ' + bad.length + '건\n');
+  console.error('읽기 자료 ' + articles.length + '개 · 문장 ' + nS + '개 — 문제 ' + bad.length + '건\n');
   bad.forEach((b) => console.error('  ' + b));
   process.exit(1);
 }
-console.log('data/reading.js  기사 ' + R.a.length + '개 · 문장 ' + nS + '개 — 이상 없음');
+console.log('읽기 자료 ' + articles.length + '개 · 문장 ' + nS + '개 — 이상 없음');
 console.log('  검사: 루비 재조립 · かな 아닌 글자 · 번역 누락 · id 중복 · 원문 주소 · 라이선스 표기');

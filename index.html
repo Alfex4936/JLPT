@@ -19,15 +19,15 @@ try{
 </script>
 
 <!-- ?v= 는 캐시 무효화용. CSS/JS 고칠 때 숫자만 올리면 새로고침에서 확실히 반영된다 -->
-<link rel="stylesheet" href="assets/style.css?v=68">
+<link rel="stylesheet" href="assets/style.css?v=70">
 
 <!-- 데이터: 없는 파일은 조용히 무시된다 (fetch 없음, script 태그만).
      여기 있는 건 시작 화면이 쓰는 것뿐이다 — 개수표와 かな(3KB).
      단어·한자·읽기 덱(4.5MB)은 그 모드에 들어갈 때 app.js 가 script 태그로 불러온다. -->
 <script>window.JLPT = window.JLPT || [];</script>
-<script src="data/manifest.js?v=31"></script>
+<script src="data/manifest.js?v=32"></script>
 <script src="data/kana.js?v=31"></script>
-<script src="data/audio.js?v=31"></script>
+<script src="data/audio.js?v=32"></script>
 </head>
 <body>
 
@@ -95,7 +95,7 @@ try{
         </button>
         <button class="pickrow" data-go="reading" type="button">
           <span class="pick-spec" aria-hidden="true">新聞</span>
-          <span class="pick-txt"><b>읽기</b><em>후리가나로 뉴스 읽기</em></span>
+          <span class="pick-txt"><b>읽기</b><em>창작 독본과 뉴스 읽기</em></span>
           <span class="pick-n" id="pickNRead"></span>
         </button>
       </div>
@@ -110,13 +110,19 @@ try{
         <div id="dailyTerm"><span id="dailyReading" lang="ja"></span><strong id="dailyWord" lang="ja"></strong>
           <div class="sounds"><span id="dailyHangul"></span><button type="button" id="dailyAudio" aria-label="단어 발음 듣기">발음 듣기</button></div>
         </div>
+        <form id="meaningForm" hidden autocomplete="off">
+          <label for="meaningInput">한국어 뜻 한 가지</label>
+          <div class="answer-field"><input id="meaningInput" type="text" maxlength="100" enterkeyhint="done" placeholder="기억나는 뜻을 입력하세요" required><button class="start" type="submit">채점</button></div>
+        </form>
+        <p id="answerFeedback" role="status" hidden></p>
         <div id="dailyAnswer" hidden><h2 id="dailyMeaning"></h2><p id="dailyHanja"></p>
+          <div class="memory-notes" id="dailyMemory" aria-label="글자별 기억 단서" hidden></div>
           <div id="dailyExample"><p id="dailyExJ" lang="ja"></p><small id="dailyExK" lang="ja"></small><small id="dailyExH"></small><p id="dailyExKo"></p></div>
         </div>
         <div id="dailyResult" hidden><p id="dailyNumbers"></p><p id="dailyReview" hidden></p><p id="dailyNext"></p></div>
       </div>
       <div class="lesson-actions">
-        <button class="btn" id="dailyMiss" type="button" hidden>다시 볼래요</button>
+        <button class="btn" id="dailyMiss" type="button" hidden>모르겠어요</button>
         <button class="start" id="dailyNextBtn" type="button">뜻 확인</button>
       </div>
     </section>
@@ -138,6 +144,15 @@ try{
       </p>
       <p class="hjp" id="cHjp" hidden></p>
 
+      <div id="deckReview" hidden>
+        <form id="deckAnswerForm">
+          <label for="deckAnswer">한국어 뜻</label>
+          <div class="answer-field"><input id="deckAnswer" type="text" autocomplete="off" maxlength="100" enterkeyhint="done" required><button type="submit" class="btn start">채점</button></div>
+          <button id="deckSkip" type="button" class="btn btn-quiet">모르겠어요</button>
+        </form>
+        <p id="deckFeedback" role="status" hidden></p>
+        <button id="deckContinue" type="button" class="btn" hidden>다음 카드</button>
+      </div>
       <hr class="rule" id="rule1">
 
       <div class="meanwrap" id="meanWrap">
@@ -157,11 +172,12 @@ try{
       </div>
 
       <!-- 한자 카드용: 이 한자를 쓰는 단어. 클릭하면 그 단어를 읽는다 -->
+      <div class="memory-notes" id="kanjiMemory" aria-label="한자 기억 단서" hidden></div>
       <div class="kex" id="cKex" hidden></div>
 
       <!-- かな 타자 연습. 정답 줄은 자리를 계속 차지한다 — 정답이 뜰 때 글자가 밀리면 안 된다 -->
       <div class="drill" id="cDrill" hidden>
-        <input class="drill-in" id="kanaIn" type="text" inputmode="latin" autocomplete="off"
+        <input class="drill-in" id="kanaIn" placeholder="로마자" type="text" inputmode="latin" autocomplete="off"
                autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"
                maxlength="4" aria-label="로마자 입력">
         <p class="drill-ans" id="kanaAns"><b id="kanaAnsR"></b><span id="kanaAnsH"></span><em id="kanaAnsA"></em></p>
@@ -170,6 +186,7 @@ try{
 
       <!-- 읽기: 기사 한 편. 문장마다 루비·번역·발음이 따로 논다 -->
       <div class="art" id="cArt" hidden>
+        <label class="reader-picker">읽을 기사 <select id="readerPick" aria-label="읽을 기사 선택"></select></label>
         <div class="art-body" id="artBody"></div>
         <p class="art-src" id="artSrc"></p>
       </div>
@@ -271,14 +288,18 @@ try{
 </div>
 
 <!-- ---------------- 설정 ---------------- -->
-<aside class="panel" id="panel" data-open="0" aria-label="설정" role="dialog" aria-modal="false">
+<div id="settingsShade" hidden></div>
+<aside class="panel" id="panel" data-open="0" aria-label="설정" role="dialog" aria-modal="true">
   <header>
     <h2>설정</h2>
     <button class="btn btn-quiet" id="btnSetClose" type="button">닫기</button>
   </header>
+  <nav id="settingsCats" aria-label="설정 분류">
+    <button type="button" data-cat="learn">학습</button><button type="button" data-cat="audio">재생·발음</button>
+    <button type="button" data-cat="display">화면·글꼴</button><button type="button" data-cat="history">기록</button>
+  </nav>
   <div class="body">
-
-    <section class="grp">
+    <section class="grp" data-cat="audio">
       <h3>재생</h3>
       <div class="slider">
         <div class="head"><span>전환 간격</span><span id="vSec">15초</span></div>
@@ -295,7 +316,7 @@ try{
       <p class="hint">셔플은 시드 기반이라 새로고침해도 같은 순서가 유지됩니다. 덱 끝에 닿으면 자동으로 다시 섞고 계속 재생합니다.</p>
     </section>
 
-    <section class="grp">
+    <section class="grp" data-cat="learn">
       <h3>학습 대상</h3>
       <div class="chips" id="setChips">
         <button class="btn" data-set="words" type="button">단어</button>
@@ -306,7 +327,7 @@ try{
       <p class="hint" id="setHint"></p>
     </section>
 
-    <section class="grp" id="grpKana">
+    <section class="grp" data-cat="learn" id="grpKana">
       <h3>かな 연습</h3>
       <div class="row">
         <span class="lbl">연습할 글자</span>
@@ -327,10 +348,10 @@ try{
       <p class="hint" id="kanaHint"></p>
     </section>
 
-    <section class="grp" id="grpRead">
+    <section class="grp" data-cat="learn" id="grpRead">
       <h3>읽기</h3>
       <div class="row">
-        <span class="lbl" id="lbReadOne">한 문장씩 크게 <small>끄면 기사 전체를 한 화면에</small></span>
+        <span class="lbl" id="lbReadOne">현재·다음 문장 <small>끄면 기사 전체 보기</small></span>
         <button class="sw" id="swReadOne" type="button" role="switch" aria-checked="true" aria-labelledby="lbReadOne"></button>
       </div>
       <div class="row">
@@ -362,13 +383,13 @@ try{
       <p class="hint" id="readHint"></p>
     </section>
 
-    <section class="grp">
+    <section class="grp" data-cat="display">
       <h3>일본어 글꼴</h3>
       <div class="fonts" id="fontTiles"></div>
       <p class="hint" id="fontHint"></p>
     </section>
 
-    <section class="grp">
+    <section class="grp" data-cat="learn">
       <h3>학습 모드</h3>
       <div class="chips" id="studyChips">
         <button class="btn" data-study="all" type="button">전체 재생</button>
@@ -386,7 +407,7 @@ try{
       <p class="hint" id="studyHint"></p>
     </section>
 
-    <section class="grp">
+    <section class="grp" data-cat="learn">
       <h3>한자음 필터</h3>
       <div class="chips" id="tierChips">
         <button class="btn" data-tier="all" type="button">전체</button>
@@ -401,13 +422,13 @@ try{
       <p class="hint" id="tierHint"></p>
     </section>
 
-    <section class="grp">
+    <section class="grp" data-cat="learn">
       <h3>급수</h3>
       <div class="chips" id="lvChips"></div>
       <p class="hint" id="lvHint"></p>
     </section>
 
-    <section class="grp">
+    <section class="grp" data-cat="learn">
       <h3>덱</h3>
       <div class="chips">
         <button class="btn" data-deck="all" type="button">전체</button>
@@ -415,7 +436,7 @@ try{
       </div>
     </section>
 
-    <section class="grp">
+    <section class="grp" data-cat="learn">
       <h3>가리기 모드</h3>
       <div class="row">
         <span class="lbl" id="lbHide">뜻 가리기</span>
@@ -428,7 +449,7 @@ try{
       <p class="hint">뜻을 먼저 가리고 회상한 뒤 공개합니다. 클릭 또는 <kbd>↑</kbd> 로 바로 공개.</p>
     </section>
 
-    <section class="grp">
+    <section class="grp" data-cat="audio">
       <h3>발음</h3>
       <div class="row">
         <span class="lbl" id="lbTts">발음 사용</span>
@@ -465,7 +486,7 @@ try{
       <p class="hint" id="ttsHint"></p>
     </section>
 
-    <section class="grp">
+    <section class="grp" data-cat="display">
       <h3>표시</h3>
       <div class="row">
         <span class="lbl" id="lbShowEx">예문 표시</span>
@@ -497,7 +518,7 @@ try{
       </div>
     </section>
 
-    <section class="grp">
+    <section class="grp" data-cat="history">
       <h3>기록</h3>
       <div class="row">
         <span class="lbl">즐겨찾기와 본 횟수</span>
@@ -532,7 +553,7 @@ try{
 <div class="overlay" id="help" data-open="0" role="dialog" aria-modal="true" aria-label="키보드 단축키">
   <div class="sheet">
     <h2>키보드 단축키</h2>
-    <h3>오늘의 학습</h3><p class="hint">새 단어를 읽은 뒤 뜻을 떠올려 보세요. Tab으로 버튼을 고르고 Enter로 누릅니다. H로 학습장에 돌아가도 이어서 할 수 있습니다.</p><h3>자유 연습</h3>
+    <h3>오늘의 학습</h3><p class="hint">복습할 때 한국어 뜻 한 가지를 입력하고 Enter로 채점하세요. H로 학습장에 돌아가도 이어서 할 수 있습니다.</p><h3>자유 연습</h3>
     <div class="keys">
       <div><kbd>Space</kbd> 재생 / 일시정지</div>
       <div><kbd>←</kbd> 이전 단어</div>
@@ -543,7 +564,7 @@ try{
       <div><kbd>M</kbd> 음소거 / 해제</div>
       <div><kbd>[</kbd> <kbd>]</kbd> 발음 속도 0.5 ~ 1.5배 (아래 속도 버튼은 눌러서 순환. 모든 모드가 같은 값)</div>
       <div>스피커 아이콘에 마우스를 올리면 <b>음량과 발음 속도</b> 슬라이더가 열린다 (모든 모드)</div>
-      <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 채점 — 몰라요 / 애매 / 알아요 (복습 간격이 이걸로 정해짐)</div>
+      <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 배치 루프에서 익숙한 정도 기록</div>
       <div><kbd>F</kbd> 전체화면</div>
       <div><kbd>H</kbd> 학습 선택으로</div>
       <div><kbd>?</kbd> 이 도움말</div>
@@ -570,6 +591,7 @@ try{
   </div>
 </div>
 
-<script src="assets/app.js?v=65"></script>
+<script src="assets/meaning.js?v=1"></script>
+<script src="assets/app.js?v=67"></script>
 </body>
 </html>

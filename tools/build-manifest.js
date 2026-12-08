@@ -29,7 +29,8 @@ const byLevel = (list, get) => {
 
 const words = byLevel(global.window.JLPT, (w) => w.lv);
 const kanji = byLevel(global.window.JLPT_KANJI, (k) => k.lv);
-const reading = (global.window.JLPT_READING && global.window.JLPT_READING.a || []).length;
+require(path.join(ROOT, 'data', 'stories.js'));
+const reading = (global.window.JLPT_READING && global.window.JLPT_READING.a || []).length + global.window.JLPT_STORIES.length;
 
 const sum = (o) => Object.keys(o).reduce((s, k) => s + o[k], 0);
 

@@ -81,6 +81,7 @@
   var MAN = window.JLPT_N || {};
   var ALL_W = [], ALL_K = [], ALL_R = [], READ = null;
 
+  var kanjiIndex = {};
   function ingest() {
     var raw = Array.isArray(window.JLPT) ? window.JLPT : [];
     ALL_W = [];
@@ -100,11 +101,11 @@
       var klv = Number(kt.lv);
       if (!(klv >= 1 && klv <= 5)) continue;
       kt.lv = klv; kt.kind = 'k'; kt.w = kt.c;
-      ALL_K.push(kt);
+      ALL_K.push(kt); kanjiIndex[kt.c] = kt;
     }
     /* 읽기: 기사 한 편이 카드 하나다. 루비는 빌드 때 만들어져 있고 앱은 그리기만 한다. */
     READ = (window.JLPT_READING && Array.isArray(window.JLPT_READING.a)) ? window.JLPT_READING : null;
-    ALL_R = READ ? READ.a.slice() : [];
+    ALL_R = (window.JLPT_STORIES || []).concat(READ ? READ.a : []);
     for (var ir = 0; ir < ALL_R.length; ir++) { ALL_R[ir].kind = 'r'; ALL_R[ir].w = ''; }
   }
   ingest();
@@ -155,7 +156,7 @@
   /* ---------------- 덱 불러오기 ----------------
      클래식 script 태그다 — file:// 에서도 동작하고 fetch 를 쓰지 않는다 (절대 규칙 1).
      ?v= 는 index.html 의 데이터 태그와 같은 값이어야 한다. 데이터를 다시 만들면 둘 다 올린다. */
-  var DATA_V = '?v=31';
+  var DATA_V = '?v=32';
   /* 음원은 따로 센다. 한 값으로 묶어 두면 기사 한 줄만 고쳐도 16MB 를 전원 다시 받는다.
      음원 파일을 덮어쓸 때만 올린다 — 새 파일이 늘어나는 건 이름이 달라서 상관없다. */
   var AUDIO_V = '?v=30';
@@ -164,10 +165,10 @@
   var got = {}, waiting = {};
 
   function filesFor(set) {
-    if (set === 'kanji') return ['data/kanji.js'];
-    if (set === 'reading') return ['data/reading.js'];
+    if (set === 'kanji') return ['data/kanji.js', 'data/radicals.js'];
+    if (set === 'reading') return ['data/reading.js', 'data/stories.js'];
     if (set === 'kana') return [];              // 부트에 이미 있다
-    return WORD_FILES;
+    return WORD_FILES.concat('data/kanji.js', 'data/radicals.js');
   }
   function loadFiles(files, cb) {
     var pend = [];
@@ -317,6 +318,7 @@
   }
 
   function buildDeck(keepUid) {
+    freeResponse = null;
     var pool = currentPool();
 
     // かな 는 배치·복습 스케줄을 쓰지 않는다 — 한 바퀴 안에서 틀린 글자가 다시 나오는 게 스케줄이다.
@@ -337,7 +339,10 @@
     }
 
     if (S.set === 'reading') {
-      deck = S.shuffle ? shuffled(pool, S.seed) : pool.slice();
+      var originals = pool.filter(function (w) { return w.original; });
+      var news = pool.filter(function (w) { return !w.original; });
+      deck = originals.concat(S.shuffle ? shuffled(news, S.seed) : news);
+      drawReaderPick();
       idx = 0; elapsed = 0; sentIdx = 0;
       if (keepUid) for (var ir = 0; ir < deck.length; ir++) if (uid(deck[ir]) === keepUid) { idx = ir; break; }
       paint();
@@ -520,7 +525,80 @@
   /* 한자 카드. 단어 카드와 자리를 공유한다:
      큰 글씨 = 한자, 한글 발음 자리 = 훈음(날 일), 배지 = 한국 한자음, 한자별 한자음 줄 = 음독·훈독 쌍.
      예문 자리에는 이 한자를 쓰는 단어 3개를 넣는다 — 이미 단어 카드로 본 것들이라 서로 보강된다. */
+  // 연상 문장은 글자 모양을 기억하기 위한 장면이다. 자원 풀이와 구분한다.
+  var scenes = {
+    '毎':'달력에서 오늘 칸에 한 번씩 도장을 찍는 장면을 떠올리세요. 도장을 찍을 때마다 “매번”.',
+    '朝':'왼쪽의 日을 막 뜨는 해, 오른쪽 月을 아직 남은 달로 보세요. 둘이 만나는 시간은 아침이에요.',
+    '問':'門 안의 口를 찾아보세요. 문 앞에서 입을 열어 길을 묻는 장면이에요.',
+    '題':'시험지 맨 위에 제목을 쓰고 바로 아래 문제를 푸는 장면을 떠올리세요.',
+    '茶':'맨 위 艹를 찻잎으로 보고, 그 잎을 따서 한 잔 우려 보세요.',
+    '黒':'아래 네 점을 숯불로 보고, 그 위에 냄비 바닥이 검게 그을린 모습을 떠올리세요.',
+    '台':'아래 네모 위에 물건을 올려놓은 받침대를 그려 보세요.',
+    '所':'자주 가는 장소의 입구에 所를 써 붙인다고 상상해 보세요.',
+    '木':'가운데는 줄기, 좌우로 뻗은 두 획은 나뭇가지로 보세요.',
+    '林':'나무 木 두 그루가 나란히 선 작은 숲을 떠올리세요.',
+    '森':'위에 한 그루, 아래에 두 그루. 木이 모여 더 빽빽한 숲이 돼요.',
+    '休':'사람 亻이 나무 木에 기대어 쉬고 있어요.',
+    '明':'日과 月이 나란히 빛나 주변이 밝아지는 장면을 떠올리세요.',
+    '人':'두 획을 걸어가는 사람의 두 다리로 보세요.',
+    '山':'가운데 높은 봉우리와 양쪽 낮은 봉우리를 손가락으로 짚어 보세요.',
+    '川':'세 줄 사이로 강물이 흐르는 모습을 떠올리세요.',
+    '雨':'네 점을 창밖으로 떨어지는 빗방울로 보세요.',
+    '聞':'門 사이의 耳를 찾아보세요. 문 너머 목소리에 귀를 기울이는 장면이에요.',
+    '口':'입을 크게 벌린 네모난 모양으로 기억해 보세요.',
+    '目':'세로로 긴 눈 안에 가로획 두 개가 있다고 상상해 보세요.',
+    '本':'木 아래의 짧은 가로획으로 나무의 뿌리, 곧 근본을 짚어 보세요.',
+    '花':'위쪽 풀잎 모양에서 꽃 한 송이가 피어나는 장면을 떠올리세요.',
+    '上':'기준선 위로 올라간 획을 따라 눈을 위로 옮겨 보세요.',
+    '下':'기준선 아래로 내려간 획을 따라 눈을 아래로 옮겨 보세요.',
+    '日':'창문처럼 네모난 틀 안에 햇살이 가로로 들어오는 장면을 떠올리세요.'
+  };
+  var radicalsByKanji = {};
+  function radicalFor(c) {
+    if (!radicalsByKanji[c] && window.JLPT_RADICAL_GROUPS) {
+      Object.keys(window.JLPT_RADICAL_GROUPS).forEach(function (radical) {
+        window.JLPT_RADICAL_GROUPS[radical].split('').forEach(function (letter) { radicalsByKanji[letter] = radical; });
+      });
+    }
+    return radicalsByKanji[c];
+  }
+  function memoryNotes(host, w) {
+    if (host._word === w) return;
+    host._word = w; host.textContent = '';
+    var letters = (w.w || w.c || '').match(/[一-鿿]/g) || [];
+    letters.filter(function (c, i) { return letters.indexOf(c) === i && kanjiIndex[c]; }).forEach(function (c) {
+      var k = kanjiIndex[c], box = document.createElement('details'), label = document.createElement('summary');
+      var glyph = document.createElement('b'); glyph.lang = 'ja'; glyph.textContent = c;
+      var hint = document.createElement('span'); hint.textContent = '암기 단서';
+      label.appendChild(glyph); label.appendChild(hint); box.appendChild(label);
+      var meaning = document.createElement('strong');
+      meaning.textContent = [k.hun, (k.ko || []).slice(0,2).join(' · ')].filter(Boolean).join('  /  ');
+      box.appendChild(meaning);
+      var rad = radicalFor(c);
+      if (rad && rad !== c) {
+        var part = document.createElement('small');
+        var known = kanjiIndex[rad];
+        part.textContent = '사전 부수  ' + rad + (known && known.hun ? ' · ' + known.hun : '');
+        box.appendChild(part);
+      }
+      var example = (k.ex || []).filter(function (ex) { return ex[0] !== w.w && ex[0] !== c; })[0] || (k.ex || [])[0];
+      var scene = document.createElement('p');
+      scene.textContent = scenes[c] || (example ? '“' + example[3] + '”을 떠올리고 그 장면과 ' + c + '를 연결해 보세요.' :
+        '“' + (k.ko[0] || k.hun || c) + '”에 어울리는 장면을 하나 떠올린 뒤 글자를 손으로 써 보세요.');
+      box.appendChild(scene);
+      if (example) {
+        var exLine = document.createElement('small'); exLine.textContent = example[0] + '  ·  ' + example[1] + '  ·  ' + example[3];
+        box.appendChild(exLine);
+      }
+      host.appendChild(box);
+    });
+    host.hidden = !host.childElementCount;
+  }
+
+
+  $('kanjiMemory').addEventListener('toggle', function () { if (!card.hidden) fit(); }, true);
   function paintKanji(w) {
+    memoryNotes($('kanjiMemory'), w);
     cLv.textContent = LV_LABEL[w.lv] || ('N' + w.lv);
     cPos.textContent = w.st ? w.st + '획' : '';
     var seen = VIEWS[uid(w)] || 0;
@@ -562,7 +640,7 @@
         mn.li.hidden = false;
       } else mn.li.hidden = true;
     }
-    revealed = !S.hide;
+    revealed = typedDeck() ? !!freeResponse : !S.hide;
     drawMask();
 
     cEx.hidden = true;
@@ -625,7 +703,7 @@
     cSeen.textContent = (ks[0] + ks[1]) ? '정답 ' + ks[0] + ' · 오답 ' + ks[1] : '';
 
     cKana.textContent = '';
-    cWord.textContent = w.c;
+    cWord.textContent = w.c; card.dataset.glyphs = w.c.length;
     cWord.classList.add('is-kana');
     card.classList.add('is-drill');
     card.style.setProperty('--f-kana', kanaFontStack());
@@ -676,7 +754,8 @@
   function artNode(i) {
     if (artNodes[i]) return artNodes[i];
     var row = document.createElement('div'); row.className = 'art-row';
-    var jp = document.createElement('p'); jp.className = 'art-jp';
+    var jp = document.createElement('button'); jp.type = 'button'; jp.className = 'art-jp'; jp.lang = 'ja';
+    var label = document.createElement('span'); label.className = 'line-label'; row.appendChild(label);
     jp.title = '클릭하면 이 문장 발음';
     var eye = document.createElement('button');
     eye.type = 'button'; eye.className = 'eye';
@@ -687,7 +766,7 @@
     head.appendChild(jp); head.appendChild(eye);
     row.appendChild(head); row.appendChild(ko);
     artBody.appendChild(row);
-    var n = { el: row, jp: jp, eye: eye, ko: ko, i: i };
+    var n = { el: row, jp: jp, eye: eye, ko: ko, label: label, i: i };
     jp.onclick = function () {
       var sel = window.getSelection && window.getSelection();
       if (sel && !sel.isCollapsed) return;
@@ -766,8 +845,25 @@
     syncHash();
   }
 
+  function drawReaderPick() {
+    var select = $('readerPick'); select.textContent = '';
+    var groups = {};
+    deck.forEach(function (w, i) {
+      var source = w.original ? '학습용 창작' : '위키뉴스';
+      if (!groups[source]) {
+        groups[source] = document.createElement('optgroup'); groups[source].label = source;
+        select.appendChild(groups[source]);
+      }
+      var option = document.createElement('option'); option.value = i;
+      option.textContent = (w.original ? 'N' + w.level + ' · ' : '') + (w.to || w.t.map(function (p) { return p[0]; }).join(''));
+      groups[source].appendChild(option);
+    });
+  }
+  $('readerPick').onchange = function () { readShow(Number(this.value)); };
+  var translatedArticle = null;
   function paintArticle(w) {
-    cLv.textContent = READ && READ.src ? READ.src.name : '뉴스';
+    $('readerPick').value = idx;
+    cLv.textContent = w.original ? '창작 독본 · N' + w.level : '위키뉴스';
     cPos.textContent = w.n + '문장';
     var seen = VIEWS[uid(w)] || 0;
     cSeen.textContent = seen ? '본 횟수 ' + seen : '';
@@ -783,24 +879,24 @@
     cArt.hidden = false;
     card.classList.add('is-read');
 
-    syncKoAll(w);
-
+    if (translatedArticle !== w.i) { syncKoAll(w); translatedArticle = w.i; }
     var rows = artRows(w);
     if (sentIdx >= rows.length) sentIdx = rows.length - 1;
     if (sentIdx < 0) sentIdx = 0;
 
-    /* 한 문장씩: 지금 줄만 크게, 뒤따르는 두 줄은 작게 미리 보여 준다.
-       기사를 통째로 한 화면에 넣으면 문장이 작아지고 루비는 그보다 더 작아진다 — 濁点이 안 보인다. */
+    // 현재 문장과 다음 문장을 나란히 두고, 좁은 화면에서는 위아래로 놓는다.
     artBody.classList.toggle('one', S.readOne);
     for (var i = 0; i < rows.length; i++) {
       var n = artNode(i);
       var rel = i - sentIdx;
-      var show = S.readOne ? (rel >= 0 && rel <= 2) : true;
+      var show = S.readOne ? (rel >= 0 && rel <= 1) : true;
       n.el.hidden = !show;
       n.el.classList.toggle('is-title', i === 0);
       n.el.classList.toggle('is-now', S.readOne && rel === 0);
-      n.el.classList.toggle('is-next', S.readOne && rel > 0);
+      n.el.classList.toggle('is-next', S.readOne && rel === 1);
       if (!show) continue;
+      n.label.textContent = i === 0 ? '제목' : (S.readOne && rel > 0 ? '다음 문장' : '문장') + '  ' + i + ' / ' + w.n;
+      n.jp.title = S.readOne && rel > 0 ? '이 문장으로 이동' : '이 문장 듣기';
       makeRuby(rows[i].r, n.jp);
       n.ko.textContent = rows[i].o || '';
       n.eye.hidden = !rows[i].o || (S.readOne && rel !== 0);
@@ -813,13 +909,17 @@
     cKana.hidden = !cKana.textContent;
 
     artSrc.textContent = '';
-    var a = document.createElement('a');
-    a.href = w.u; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.textContent = 'ウィキニュース 원문';
-    artSrc.appendChild(a);
-    var lic = document.createElement('span');
-    lic.textContent = (w.d ? w.d + ' · ' : '') + (READ.src.license || '');
-    artSrc.appendChild(lic);
+    if (w.original) {
+      artSrc.textContent = '낱말 창작 독본 · 일본어 학습을 위해 쓴 가상 기사';
+    } else {
+      var a = document.createElement('a');
+      a.href = w.u; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = 'ウィキニュース 원문';
+      artSrc.appendChild(a);
+      var lic = document.createElement('span');
+      lic.textContent = (w.d ? w.d + ' · ' : '') + (READ.src.license || '');
+      artSrc.appendChild(lic);
+    }
 
     document.documentElement.dataset.furi = S.furi ? '1' : '0';
     card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
@@ -896,6 +996,7 @@
 
   function drillNext() {
     clearTimeout(fbT);
+    if (screen !== 'study' || S.set !== 'kana') return;
     if (!deck.length) { paint(); return; }
     idx++;
     if (idx >= deck.length) {           // 한 바퀴 끝
@@ -985,7 +1086,39 @@
     drillNext();
   }
 
+  var freeResponse = null, freeQuestion = null;
+  function typedDeck() {
+    return S.study === 'srs' && (S.set === 'words' || S.set === 'kanji');
+  }
+  function paintDeckReview() {
+    var enabled = screen === 'study' && typedDeck() && current();
+    var w = enabled && current(), answered = w && freeResponse && freeResponse.id === uid(w);
+    $('deckReview').hidden = !enabled;
+    card.dataset.question = enabled && !answered ? '1' : '0';
+    if (!enabled) { freeQuestion = null; return; }
+    if (freeQuestion !== w) { $('deckAnswer').value = ''; freeQuestion = w; }
+    $('deckAnswerForm').hidden = !!answered;
+    $('deckFeedback').hidden = $('deckContinue').hidden = !answered;
+    if (answered) $('deckFeedback').textContent = freeResponse.message;
+  }
+  function answerDeck(skip) {
+    if (!typedDeck() || screen !== 'study' || freeResponse || !current()) return;
+    var w = current(), value = $('deckAnswer').value.trim();
+    if (!skip && !value) return;
+    var correct = !skip && window.matchesKoreanMeaning(w, value);
+    var r = scheduleGrade(w, correct ? 2 : 0);
+    freeResponse = {id:uid(w), message:(correct ? '정답이에요' : '다시 기억해 봐요') +
+      (value ? ' · 내 답: ' + value : '') + ' · 다음 복습 ' + humanGap(BOX_MS[r.b])};
+    paint(); $('deckContinue').focus();
+  }
+  $('deckAnswerForm').onsubmit = function (e) { e.preventDefault(); answerDeck(false); };
+  $('deckAnswer').onkeydown = function (e) {
+    if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229 || e.repeat)) e.preventDefault();
+  };
+  $('deckSkip').onclick = function () { answerDeck(true); };
+  $('deckContinue').onclick = function () { go(1); if (!$('deckReview').hidden) $('deckAnswer').focus(); };
   function paint() {
+    paintDeckReview();
     document.documentElement.dataset.screen = screen;
     document.documentElement.dataset.mode = S.set;
     $('daily').hidden = screen !== 'daily';
@@ -1018,6 +1151,7 @@
     if (w.kind === 'r') { paintArticle(w); return; }
     if (w.kind === 'n') { paintKana(w); return; }
     if (w.kind === 'k') { paintKanji(w); return; }
+    memoryNotes($('kanjiMemory'), w);
     cKex.hidden = true;
 
     cLv.textContent = LV_LABEL[w.lv] || ('N' + w.lv);
@@ -1066,7 +1200,7 @@
         mn.li.hidden = false;
       } else mn.li.hidden = true;
     }
-    revealed = !S.hide;
+    revealed = typedDeck() ? !!freeResponse : !S.hide;
     drawMask();
 
     // 예문
@@ -1165,7 +1299,7 @@
         : (deck.length ? (idx + 1) + ' / ' + deck.length : '0 / 0');
     }
 
-    $('grades').hidden = kana || reading || S.study === 'all';
+    $('grades').hidden = kana || reading || S.study !== 'batch';
     drillActs.hidden = !kana;
     readActs.hidden = !reading;
     $('btnAllKo').classList.toggle('on', S.koAll);
@@ -1176,11 +1310,14 @@
     $('btnRate').hidden = kana;           // かな 는 정답 뒤에 한 음만 읽는다
     dockrow.classList.toggle('is-drill', kana);
     dockrow.classList.toggle('is-read', reading);
+    var unit = reading ? (S.readOne ? '문장' : '기사') : '카드';
+    $('btnPrev').setAttribute('aria-label', '이전 ' + unit);
+    $('btnNext').setAttribute('aria-label', '다음 ' + unit);
     transport.hidden = kana;
     // 읽기는 스스로 넘긴다 — 남은 시간 바나 재생 버튼이 있으면 쫓기게 된다. 기사 이동만 남긴다.
-    $('btnPlay').hidden = reading;
+    $('btnPlay').hidden = reading || typedDeck();
     $('btnFirst').hidden = reading;
-    progress.hidden = kana || reading;
+    progress.hidden = kana || reading || typedDeck();
     if (kana) {
       $('btnKanaShow').disabled = !w || drillShown || drillDone;
       $('btnKanaSkip').disabled = !w;
@@ -1192,7 +1329,7 @@
                                         : KCOLS.length + '열 · ' + (roundN || deck.length) + '자'];
       if (roundOk + roundNg) parts.push('정답률 ' + pct(roundOk, roundOk + roundNg));
     } else if (reading) {
-      parts = ['읽기', (READ && READ.src ? READ.src.name : '뉴스') + ' ' + deck.length + '편'];
+      parts = ['읽기', '독본·뉴스 ' + deck.length + '편'];
     } else if (ALL.length) {
       var lvTxt = activeLevels().map(function (n) { return LV_LABEL[n]; }).join(' ');
       var modeTxt = S.study === 'batch' ? '배치 루프' : S.study === 'srs' ? '복습' : (S.deck === 'fav' ? '즐겨찾기' : '전체');
@@ -1210,12 +1347,13 @@
     $('icStar').setAttribute('d', fav ? ICON_STAR_ON : ICON_STAR_OFF);
     btnFav.disabled = !w;
     // かな 카드에서 답하기 전에 발음을 들려주면 정답을 알려주는 셈이다
-    var canSay = voices.length || (w && w.kind === 'n' && kanaClip(w.c));
+    var canSay = voices.length || (w && (w.kind === 'r' ? readClip(w, S.readOne ? sentIdx : 0) : w.kind === 'n' ? kanaClip(w.c) : wordClip(w.k)));
     $('btnSpeak').disabled = !w || !S.tts || !canSay || (kana && !drillShown && !drillDone);
   }
 
   /* ---------------- 화면 전환 ---------------- */
   function goHome() {
+    clearTimeout(fbT);
     pauseDaily();
     screen = 'home';
     stage.scrollTop = 0;
@@ -1284,7 +1422,7 @@
     // 한 문장씩 읽기는 글자를 키우려고 만든 모드다. 넘치면 줄이지 말고 스테이지를 스크롤한다.
     var one = S.set === 'reading' && S.readOne;
     document.documentElement.dataset.readone = one ? '1' : '0';
-    if (one) return;
+    if (S.set === 'reading') { stage.dataset.tall = '1'; return; }
 
     /* 카드 높이 = 안 줄어드는 부분(여백·간격·테두리) + 줄어드는 부분 × --scale 이다.
        두 배율에서 한 번씩 재면 둘 다 풀리므로 필요한 배율을 바로 구한다.
@@ -1313,7 +1451,7 @@
     // 하한까지 줄여도 넘치면 자르지 말고 스크롤한다
     stage.dataset.tall = card.getBoundingClientRect().height > avail + 1 ? '1' : '0';
 
-    var box = card.clientWidth;
+    var box = cWord.clientWidth || card.clientWidth;
     var size = parseFloat(getComputedStyle(cWord).fontSize) || 48;
     for (var p2 = 0; p2 < 2 && box; p2++) {
       var sw = cWord.scrollWidth;
@@ -1336,6 +1474,12 @@
     if (screen !== 'study' || !deck.length) return;
     if (S.set === 'kana') { if (delta > 0) drillSkip(); return; }   // かな 는 답을 쳐서 넘긴다
     if (S.set === 'reading') { readMove(delta); return; }
+    if (typedDeck() && freeResponse) {
+      freeResponse = null;
+      deck.splice(idx, 1);
+      if (!deck.length) { paint(); return; }
+      if (delta > 0) delta--;
+    }
     idx += delta;
     if (idx >= deck.length) {
       idx = 0;
@@ -1360,16 +1504,10 @@
     return r;
   }
   function grade(q) {
-    var w = current(); if (!w) return;
+    var w = current(); if (!w || screen !== 'study' || S.study !== 'batch' || S.set === 'reading' || S.set === 'kana') return;
     var r = scheduleGrade(w, q);
     toast(['몰라요', '애매', '알아요'][q] + ' · 다음 복습 ' + humanGap(BOX_MS[r.b]));
-    if (S.study === 'srs') {           // 복습 모드에서는 채점한 카드를 덱에서 빼고 진행
-      deck.splice(idx, 1);
-      if (idx >= deck.length) idx = 0;
-      elapsed = 0;
-      if (!deck.length) { paint(); return; }
-      markSeen(); paint(); if (S.ttsAuto) speak(); else dropPending();
-    } else go(1);
+    go(1);
     paintChrome();
   }
   function humanGap(ms) {
@@ -1384,6 +1522,7 @@
   }
 
   function setPlaying(v) {
+    if (typedDeck()) v = false;
     playing = v;
     icPlay.firstElementChild.setAttribute('d', v ? ICON_PAUSE : ICON_PLAY);
     $('btnPlay').setAttribute('aria-label', v ? '일시정지' : '재생');
@@ -1402,6 +1541,7 @@
     var dt = last ? Math.min(t - last, 250) : 0;
     last = t;
     // かな·읽기는 시간이 아니라 사용자가 넘긴다
+    if (typedDeck()) { setPlaying(false); return; }
     if (!playing || !deck.length || S.set === 'kana' || S.set === 'reading') return;
     elapsed += dt;
     // 배지 단어는 이미 아는 단어라 빨리 넘겨도 된다 (옵션)
@@ -1418,12 +1558,11 @@
     meanWrap.classList.toggle('masked', !revealed);
     document.documentElement.dataset.masked = revealed ? '0' : '1';
   }
-  function reveal() { revealed = true; drawMask(); }
+  function reveal() { if (typedDeck() && !freeResponse) return; revealed = true; drawMask(); }
 
   /* ---------------- 발음 ---------------- */
   var SS = window.speechSynthesis || null, voices = [], voiceTries = 0;
   function loadVoices() {
-    if (!SS) return;
     var all = [];
     try { all = SS.getVoices() || []; } catch (e) { all = []; }
     voices = all.filter(function (v) { return /^ja/i.test(v.lang || ''); });
@@ -1431,9 +1570,9 @@
     sel.textContent = '';
     if (!voices.length) {
       var o = document.createElement('option'); o.textContent = '일본어 음성 없음'; sel.appendChild(o);
-      sel.disabled = true; $('swTts').disabled = true;
-      $('ttsHint').textContent = '이 브라우저에 일본어(ja) 음성이 없어 발음 기능을 사용할 수 없습니다.';
-      if (voiceTries++ < 6) setTimeout(loadVoices, 400);
+      sel.disabled = true;
+      $('ttsHint').textContent = '기기 일본어 음성이 없습니다. 수록된 음원으로 발음을 들을 수 있어요.';
+      if (SS && voiceTries++ < 6) setTimeout(loadVoices, 400);
     } else {
       voices.sort(function (a, b) { return voiceScore(b) - voiceScore(a); });
       voices.forEach(function (v) {
@@ -1442,7 +1581,7 @@
       });
       if (S.voice && voices.some(function (v) { return v.name === S.voice; })) sel.value = S.voice;
       else { S.voice = pickVoice(); sel.value = S.voice; save(); }
-      sel.disabled = false; $('swTts').disabled = false;
+      sel.disabled = false;
       $('ttsHint').textContent = HAS_GOOD.test(S.voice)
         ? '카드가 바뀌면 이전 발화를 멈추고 새로 읽습니다.'
         : '지금 음성은 macOS 기본 압축판이라 음질이 나쁩니다. 시스템 설정 → 손쉬운 사용 → 음성 콘텐츠 → 시스템 음성 → 음성 관리에서 일본어 고급/프리미엄 음성을 받으면 훨씬 나아집니다.';
@@ -1642,9 +1781,11 @@
     // かな 카드는 답하기 전에 읽어주면 정답을 알려주는 셈이다
     if (w.kind === 'n') { if (drillShown || drillDone) speakOne(w.c); return; }
     if (w.kind === 'r') {                             // 카드를 넘기면 제목. 본문은 문장을 눌러서 듣는다
-      var rc = readClip(w, 0);
-      if (rc) { stopSpeak(); playClip(rc, w.tk); return; }
-      speakOne(w.tk);
+      var rowIndex = S.readOne ? sentIdx : 0;
+      var text = rowIndex ? w.s[rowIndex - 1].k : w.tk;
+      var rc = readClip(w, rowIndex);
+      if (rc) { stopSpeak(); playClip(rc, text); return; }
+      speakOne(text);
       return;
     }
     stopSpeak();
@@ -1749,19 +1890,26 @@
     paintStats();
   };
 
-  each(panel.querySelectorAll('.grp > h3'), function (heading, index) {
-    var group = heading.parentNode, button = document.createElement('button');
-    button.type = 'button'; button.className = 'group-toggle'; button.textContent = heading.textContent;
-    heading.textContent = ''; heading.appendChild(button);
-    function toggle(open) {
-      group.dataset.folded = open ? '0' : '1';
-      button.setAttribute('aria-expanded', String(open));
-    }
-    button.onclick = function () { toggle(group.dataset.folded === '1'); };
-    toggle(index === 0);
+  function settingsCategory(category) {
+    each(panel.querySelectorAll('.grp'), function (group) {
+      group.classList.toggle('outside-category', group.dataset.cat !== category);
+    });
+    each($('settingsCats').children, function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.cat === category));
+    });
+    panel.querySelector('.body').scrollTop = 0;
+  }
+  each($('settingsCats').children, function (btn) {
+    btn.onclick = function () { settingsCategory(btn.dataset.cat); };
   });
+  settingsCategory('learn');
+  $('settingsShade').onclick = function () { openPanel(false); };
   function openPanel(v) {
+    var wasOpen = panel.dataset.open === '1';
     panel.dataset.open = v ? '1' : '0';
+    $('settingsShade').hidden = !v;
+    $('app').inert = v;
+    if (v) $('btnSetClose').focus(); else if (wasOpen) $('btnSet').focus();
     $('btnSet').setAttribute('aria-expanded', v ? 'true' : 'false');
     if (!v) { wake(); focusDrill(); return; }
     document.body.classList.remove('idle'); kanaIn.blur();
@@ -1789,7 +1937,7 @@
   document.addEventListener('keydown', function (e) {
     var t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) {
-      if (e.key === 'Escape') t.blur();
+      if (e.key === 'Escape') { if (panel.dataset.open === '1') openPanel(false); else t.blur(); }
       return;
     }
     // 설정·도움말·글자 고르기가 열려 있으면 카드 조작 키를 먹지 않는다.
@@ -1831,7 +1979,7 @@
     }
 
     switch (raw) {
-      case ' ': case 'Spacebar': e.preventDefault(); setPlaying(!playing); return;
+      case ' ': case 'Spacebar': if (t.closest('button, summary, a')) return; e.preventDefault(); setPlaying(!playing); return;
       case 'ArrowLeft': e.preventDefault(); go(-1); return;
       case 'ArrowRight': e.preventDefault(); go(1); return;
       case 'ArrowUp': e.preventDefault(); reveal(); return;
@@ -1959,10 +2107,10 @@
     $('grpKana').hidden = !ALL_N.length;
     $('grpRead').hidden = !nr;
     $('readHint').textContent = nr
-      ? '기사는 ウィキニュース(ja.wikinews.org) 에서 왔고 CC BY 4.0 입니다. 문장을 누르면 그 문장만 읽어 줍니다.'
+      ? '창작 독본은 N5부터 고를 수 있습니다. 위키뉴스 기사의 원문과 이용 조건은 각 기사 아래에 있습니다.'
       : 'data/reading.js 가 없어 읽기 모드를 쓸 수 없습니다.';
     $('setHint').textContent =
-      S.set === 'reading' ? 'ウィキニュース 기사 ' + nr + '편. 한자 위에 かな 가 붙고, 문장마다 번역과 발음이 있습니다.'
+      S.set === 'reading' ? '학습용 독본과 뉴스 ' + nr + '편. 한자 위에 かな 가 붙고, 문장마다 번역과 발음이 있습니다.'
       : S.set === 'kana' ? 'かな ' + ALL_N.length + '자. 글자가 뜨면 로마자로 칩니다. 맞는 순간 다음 글자로 넘어갑니다.'
       : S.set === 'kanji'
         ? (nk ? '한자 ' + nk + '자. 한 글자마다 한국 한자음·훈음·음독·훈독과 그 한자를 쓰는 단어를 보여줍니다. 단어 덱에 실제로 등장하는 한자만 있습니다.'
@@ -1988,12 +2136,12 @@
       b.setAttribute('aria-pressed', b.dataset.study === S.study ? 'true' : 'false');
     });
     $('batchWrap').hidden = S.study !== 'batch';
-    $('grades').hidden = S.study === 'all';
+    $('grades').hidden = S.study !== 'batch';
     var due = dueCount(), graded = Object.keys(SRS).length;
     $('studyHint').textContent =
       S.study === 'all' ? '지금까지의 동작 그대로. 선택한 급수 전체를 셔플해 계속 재생합니다. 배경 재생용.'
       : S.study === 'batch' ? '적은 수의 단어만 돌려서 노출 간격을 좁힙니다. ' + S.batchSize + '단어 × ' + S.sec + '초 = 한 바퀴 ' + Math.round(S.batchSize * S.sec / 60) + '분. 작업 중 틀어두기에 이 모드가 실제로 남습니다.'
-      : '채점한 카드를 복습 시점에 맞춰 다시 꺼냅니다. 채점 ' + graded + '개, 지금 복습 대상 ' + due + '개. 1·2·3 으로 채점하세요.';
+      : '채점한 카드를 복습 시점에 맞춰 다시 꺼냅니다. 채점 ' + graded + '개, 지금 복습 대상 ' + due + '개. 한국어 뜻을 입력하면 다음 복습일이 정해져요.';
   }
   each($('studyChips').children, function (b) {
     b.onclick = function () {
@@ -2523,7 +2671,7 @@
     if (dailyLoading) return;
     syncJournal();
     dailyLoading = true; this.disabled = true;
-    var lv = courseLevel(), files = WORD_FILES.slice(0, 6 - lv);
+    var lv = courseLevel(), files = WORD_FILES.slice(0, 6 - lv).concat('data/kanji.js', 'data/radicals.js');
     loadFiles(files, function () {
       dailyLoading = false; $('dailyStart').disabled = false;
       if (screen !== 'home') return;
@@ -2539,15 +2687,27 @@
       if (s.steps.slice(s.index).some(function (step) { return !lessonWords[step.id]; })) {
         toast('이어서 학습할 단어 파일을 열 수 없습니다.'); return;
       }
-      stage.scrollTop = 0; screen = 'daily'; saveJournal(); paint(); resumeDaily(); $('dailyPrompt').focus();
+      stage.scrollTop = 0; screen = 'daily'; saveJournal(); paint(); resumeDaily(); focusDaily();
     });
   };
+  function focusDaily() {
+    if (!$('meaningForm').hidden) $('meaningInput').focus();
+    else if (!$('answerFeedback').hidden) $('dailyNextBtn').focus();
+    else $('dailyPrompt').focus();
+  }
   function paintDaily() {
     var s = journal.session, step = s.steps[s.index], done = s.done;
-    var isLearn = step && step.phase === 'learn', answer = isLearn || s.revealed;
+    var isLearn = step && step.phase === 'learn', answer = isLearn || !!s.response;
     $('dailyBar').max = s.steps.length || 1; $('dailyBar').value = s.index;
     $('dailyTerm').hidden = done; $('dailyAnswer').hidden = done || !answer;
-    $('dailyResult').hidden = !done; $('dailyMiss').hidden = done || isLearn || !answer;
+    $('dailyResult').hidden = !done; $('dailyMiss').hidden = done || answer;
+    $('meaningForm').hidden = done || answer;
+    $('dailyNextBtn').hidden = !done && !answer;
+    $('answerFeedback').hidden = done || !s.response;
+    $('answerFeedback').textContent = s.response ? (s.response.correct ? '정답이에요' : s.response.text ? '다시 기억해 봐요' : '다음에 다시 물어볼게요') +
+      (s.response.text ? ' · 내 답: ' + s.response.text : '') : '';
+    $('answerFeedback').dataset.correct = s.response && s.response.correct ? '1' : '0';
+    $('meaningInput').value = s.draft || '';
     if (done) {
       var ids = Object.keys(s.first), ok = ids.filter(function (id) { return s.first[id]; }).length;
       $('dailyPhase').textContent = '오늘의 기록'; $('dailyClock').textContent = 'N' + s.level;
@@ -2567,44 +2727,54 @@
     }
     var w = lessonWords[step.id];
     $('dailyPhase').textContent = 'N' + w.lv + '  /  ' + (isLearn ? '새 단어' : step.phase === 'retry' ? '다시 떠올리기' : '기억 확인') + '   ' + (s.index + 1) + ' / ' + s.steps.length;
-    $('dailyPrompt').textContent = isLearn ? '소리 내어 읽어 보세요' : answer ? '떠올린 뜻과 비교하세요' : '한국어로 무슨 뜻일까요?';
+    $('dailyPrompt').textContent = isLearn ? '소리 내어 읽어 보세요' : answer ? '정답을 확인하세요' : '한국어로 무슨 뜻일까요?';
     $('dailyReading').textContent = w.k; $('dailyWord').textContent = w.w;
     $('dailyHangul').textContent = pron((S.longVowel && w.hL) || w.h || '');
     $('dailyAudio').disabled = !S.tts;
+    if (answer) memoryNotes($('dailyMemory'), w);
     $('dailyMeaning').textContent = (w.ko || []).join(' · ');
     $('dailyHanja').textContent = w.hj ? '한자음  ' + w.hj : '';
     $('dailyExample').hidden = !w.e;
     $('dailyExJ').textContent = w.e || ''; $('dailyExK').textContent = w.ek || '';
     $('dailyExH').textContent = pron((S.longVowel && w.ehL) || w.eh || ''); $('dailyExKo').textContent = w.eo || '';
-    $('dailyNextBtn').textContent = isLearn ? '읽었어요' : answer ? '떠올렸어요' : '뜻 확인';
+    $('dailyNextBtn').textContent = isLearn ? '읽었어요' : '다음 단어';
   }
-  function respondDaily(correct) {
+  function respondDaily(skip) {
     if (syncJournal()) return;
     var s = journal.session;
-    if (s.day !== todayKey()) { goHome(); return; }
-    if (s.done) { goHome(); return; }
+    if (s.day !== todayKey() || s.done) { goHome(); return; }
     advanceClock(); lastInteraction = Date.now(); tickDaily(); if (s.done) return;
     var step = s.steps[s.index], id = step.id;
-    if (step.phase !== 'learn' && !s.revealed) {
-      s.revealed = true;
-    } else {
-      if (step.phase !== 'learn') {
-        var first = !Object.prototype.hasOwnProperty.call(s.first, id);
-        if (first) {
-          s.first[id] = correct;
-          scheduleGrade(lessonWords[id], correct ? 2 : 0);
-          if (!correct) s.steps.splice(Math.min(s.index + 3, s.steps.length), 0, { id: id, phase: 'retry' });
-        }
-        if (!journal.days) journal.days = {};
-        journal.days[s.day] = true;
+    if (step.phase !== 'learn' && !s.response) {
+      var text = skip ? '' : $('meaningInput').value.trim();
+      if (!skip && !text) { $('meaningInput').focus(); return; }
+      var correct = !skip && window.matchesKoreanMeaning(lessonWords[id], text);
+      s.response = { text: text, correct: correct }; delete s.draft;
+      if (!Object.prototype.hasOwnProperty.call(s.first, id)) {
+        s.first[id] = correct;
+        scheduleGrade(lessonWords[id], correct ? 2 : 0);
+        if (!correct) s.steps.splice(Math.min(s.index + 3, s.steps.length), 0, { id: id, phase: 'retry' });
       }
-      s.index++; s.revealed = false; stopSpeak();
+      if (!journal.days) journal.days = {};
+      journal.days[s.day] = true;
+    } else {
+      s.index++; delete s.response; delete s.draft; delete s.revealed; stopSpeak();
       if (s.index >= s.steps.length) { finishDaily(); return; }
     }
-    saveJournal(); paintDaily(); $('dailyPrompt').focus();
+    saveJournal(); paintDaily(); focusDaily();
   }
-  $('dailyNextBtn').onclick = function () { respondDaily(true); };
-  $('dailyMiss').onclick = function () { respondDaily(false); };
+  var composingMeaning = false;
+  $('meaningInput').oncompositionstart = function () { composingMeaning = true; };
+  $('meaningInput').oncompositionend = function () { composingMeaning = false; };
+  $('meaningInput').onkeydown = function (e) {
+    if (e.key === 'Enter' && (e.isComposing || composingMeaning || e.keyCode === 229 || e.repeat)) e.preventDefault();
+  };
+  $('meaningInput').oninput = function () {
+    advanceClock(); lastInteraction = Date.now(); journal.session.draft = this.value;
+  };
+  $('meaningForm').onsubmit = function (e) { e.preventDefault(); if (!composingMeaning && !this.hidden) respondDaily(false); };
+  $('dailyNextBtn').onclick = function () { respondDaily(false); };
+  $('dailyMiss').onclick = function () { respondDaily(true); };
   $('dailyAudio').onclick = function () { advanceClock(); lastInteraction = Date.now(); var s = journal.session; sayWord(lessonWords[s.steps[s.index].id].k); };
 
 

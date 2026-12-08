@@ -49,10 +49,11 @@ let QUOTA_DAY = 0;   // 일일 한도에 걸렸을 때 서버가 알려준 대�
 function articles() {
   global.window = {};
   require(path.join(ROOT, 'data', 'reading.js'));
+  require(path.join(ROOT, 'data', 'stories.js'));
   const R = global.window.JLPT_READING;
   if (!R || !R.a) throw new Error('data/reading.js 를 못 읽었다');
   // 0번이 제목, 1번부터 문장. 앱의 artRows() 와 같은 순서여야 한다.
-  return R.a.map((a) => ({
+  return R.a.concat(global.window.JLPT_STORIES).map((a) => ({
     id: a.i,
     title: a.t.map((p) => p[0]).join(''),
     rows: [a.tk].concat(a.s.map((s) => s.k))

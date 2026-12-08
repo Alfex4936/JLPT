@@ -27,7 +27,7 @@ need('words', function () { /* window.JLPT 가 채워진 뒤 */ });
 `data/manifest.js` 는 개수표 하나다. 덱이 온 뒤에는 실제 배열이 이기므로 개수표가 낡아도 화면 안에서 숫자가 어긋나지는 않는다.
 
 ```js
-window.JLPT_N = { words: {"5":679, ...}, kanji: {"5":423, ...}, reading: 46 };
+window.JLPT_N = { words: {"5":679, ...}, kanji: {"5":423, ...}, reading: 51 };
 ```
 
 각 데이터 파일: `window.JLPT.push(...[ {...}, {...} ])`
@@ -98,7 +98,7 @@ window.JLPT_N = { words: {"5":679, ...}, kanji: {"5":423, ...}, reading: 46 };
 `speechSynthesis` 사용. **기본은 단어(`k` 또는 `w`)만 읽는다.**
 - 켜기/끄기 토글 (기본 ON).
 - **음량 슬라이더** 0~100% (`utterance.volume`), 속도 슬라이더 0.5~1.5 (`rate`).
-- 음성 선택: `lang` 이 `ja` 로 시작하는 voice 목록 드롭다운 (macOS 는 보통 Kyoko/Otoya). ja 음성이 없으면 TTS 섹션에 "일본어 음성 없음" 표시하고 토글 비활성.
+- 음성 선택: `lang` 이 `ja` 로 시작하는 voice 목록 드롭다운 (macOS 는 보통 Kyoko/Otoya). ja 음성이 없으면 TTS 섹션에 "일본어 음성 없음" 표시하고 기기 음성 선택만 비활성.
 - 옵션: `예문도 읽기`(기본 OFF), `단어 두 번 읽기`(기본 OFF).
 - 카드가 바뀌면 이전 발화 `cancel()` 후 새로 발화 (겹침 금지).
 - 수동 재생: 단어 클릭 또는 `V`.
@@ -189,9 +189,9 @@ window.JLPT_READING = {
 - 후리가나 크기(0.52~0.88em)와 글꼴을 사용자가 고른다. 濁点·半濁点이 작으면 ば 와 ぱ 가 구별되지 않는다.
   루비는 100% かな 이므로 한자가 없는 かな 전용 서브셋 글꼴을 그대로 쓸 수 있다 — 기본은 Kosugi Maru.
   크기 칩 값과 `DEFAULTS.rt` 는 반드시 일치해야 한다. 어긋나면 기본값이 어느 칩에도 안 걸려 되돌아갈 수 없다.
-- **기본은 한 문장씩 크게**(`readOne`). 기사 전체를 한 화면에 넣으면 본문이 작아지고 루비는 그 0.62배라 濁点·半濁点이 사라진다. 한 문장만 띄워 본문·루비를 두 배 이상 키운다. 다음 문장 1~2줄은 흐리게 미리 보여 주고 눌러서 이동할 수 있다.
+- **기본은 한 문장씩 크게**(`readOne`). 기사 전체를 한 화면에 넣으면 본문이 작아지고 루비는 그 0.62배라 濁点·半濁点이 사라진다. 현재 문장과 다음 문장을 함께 둔다. 넓은 화면은 두 단, 좁은 화면은 한 단이다. 다음 문장을 눌러서 이동할 수 있다.
 - 이 모드에서는 `fit()` 의 세로 축소를 건너뛰고 스테이지를 스크롤한다. 글자를 줄이면 모드의 목적이 사라진다.
-- 기사 카드는 다른 카드보다 넓다(최대 1500px). 줄 길이는 `ch` 가 아니라 `em` 으로 잡는다 — `ch` 는 라틴 기준이라 일본어에서 줄이 훨씬 짧아진다.
+- 기사 카드는 다른 카드보다 넓다(최대 1120px). 줄 길이는 `ch` 가 아니라 `em` 으로 잡는다 — `ch` 는 라틴 기준이라 일본어에서 줄이 훨씬 짧아진다.
 - 자동 전환·진행 바·재생 버튼은 쓰지 않는다. 문장 이동(이전/다음)만 남기고, 끝에서 기사를 넘긴다.
 - 출처와 라이선스를 카드 안에 표시하고 원문으로 링크한다 (CC BY 4.0 의 요구사항).
 
@@ -202,10 +202,14 @@ window.JLPT_READING = {
 ## 오늘의 학습
 
 - 복습 기한이 지난 단어를 먼저 고르고 새 단어를 최대 5개 더한다. 오늘의 서로 다른 단어는 최대 12개다. 복습이 밀려도 새 단어가 남아 있으면 한 자리는 비워 둔다.
-- 소개 단계에서 표기·かな·한글 독음·뜻·예문을 읽고, 회상 단계에서는 뜻과 예문을 가린다. 첫 자기채점만 복습 간격에 반영한다. 결과 화면에서 전에 배운 단어를 몇 개나 스스로 떠올렸는지 따로 확인할 수 있다. 틀리면 가능할 때 다른 두 문제를 사이에 두고 한 번 더 묻는다.
+- 소개 단계에서 표기·かな·한글 독음·뜻·예문을 읽고, 회상 단계에서는 뜻과 예문을 가린다. 처음 입력한 한국어 뜻의 채점만 복습 간격에 반영한다. 결과 화면에서 전에 배운 단어를 몇 개나 스스로 떠올렸는지 따로 확인할 수 있다. 틀리면 가능할 때 다른 두 문제를 사이에 두고 한 번 더 묻는다.
 - 맞히면 기존 상자 일정에 따라 1·3·7·21·60일 간격으로 복습한다. 일 단위 일정은 해당 지역 날짜부터 유효하다. 틀리면 가장 짧은 간격으로 돌아간다. 같은 날 정해진 분량을 마치면 오늘 기록을 다시 볼 수 있다.
-- 현재 급수의 모든 단어가 두 번째 상자에 한 번씩 도달하면 다음 급수로 간다. 기존 복습 기록도 사용한다. 진도 숫자는 앱 안에서 자기채점한 기록이다.
+- 현재 급수의 모든 단어가 두 번째 상자에 한 번씩 도달하면 다음 급수로 간다. 기존 복습 기록도 사용한다. 진도 숫자는 앱에서 저장한 첫 응답 기록이다.
 - 같은 날에는 카드, 정답 공개 상태와 남은 시간을 이어 간다. 탭을 숨기거나 45초 넘게 조작이 없으면 시간 누적이 멈춘다. 날짜가 바뀌면 새 분량을 고른다. 저장 키는 `jlpt.daily.v1`이며 단어별 일정은 `jlpt.srs.v1`을 공유한다.
+
+## 글자별 암기 단서
+
+오늘의 학습과 자유 연습에서 낱말의 각 한자를 한 번씩 표시한다. 훈음, 관련 낱말의 읽기와 뜻을 함께 쓰고, 부수는 Unicode 17.0의 사전 분류를 따른다. 일부 글자의 시각 연상은 편집한 기억 장면이다. 뜻을 답하기 전에는 단서를 가린다. [한자 학습과 이미지 연상 연구](https://www.jstage.jst.go.jp/article/jjep1953/48/4/48_389/_article/-char/en) · [Unicode Unihan](https://www.unicode.org/reports/tr38/#kRSUnicode)
 
 ## 비기능
 - 파일 구성: `index.html`, `assets/app.js`, `assets/style.css`, `assets/fonts/*`, `data/*.js`.
@@ -223,15 +227,15 @@ window.JLPT_READING = {
 |---|---|---|
 | 홈과 최근 7일 기록 | 오늘 할 일 하나를 크게 표시한다. 복습량과 새 단어 수를 시작 전에 보여 주고, 최근 학습일과 급수 진도는 별도로 읽는다. | [LingoLoop][loop] · [Path, Speaking Practice & Progress][path] · [Nixtio][nixtio] |
 | 새 단어 익히기 | 일본어 표기와 독음 옆에 발음 버튼을 둔다. 뜻과 예문은 같은 면에 묶고 한 단어씩 읽는다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Learn Language][hatch] |
-| 뜻 떠올리기와 재시도 | 질문은 한 번에 하나다. 뜻과 예문 번역을 함께 가리고, 공개 뒤에만 스스로 채점한다. | [Path, Speaking Practice & Progress][path] · [Japanese Learning App][assembly] · [Learn Language][hatch] |
+| 뜻 떠올리기와 재시도 | 질문은 한 번에 하나다. 뜻과 예문 번역을 함께 가리고, 한국어 뜻을 제출하면 채점과 함께 정답을 공개한다. | [Path, Speaking Practice & Progress][path] · [Japanese Learning App][assembly] · [Learn Language][hatch] |
 | 오늘의 학습 결과 | 실제 첫 응답을 개수로 남기고, 다시 볼 일본어 단어와 읽기를 바로 확인한다. | [Nixtio][nixtio] · [Path, Speaking Practice & Progress][path] · [LingoLoop][loop] |
 | 자유 연습 · 단어 | 큰 표기, 읽기, 뜻, 예문의 순서를 유지한다. 카드 밖 재생 도구로 같은 표기 위치를 지킨다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Learn Language][hatch] |
 | 자유 연습 · 한자 | 훈음과 한국 한자음을 중심에 두고, 아래에는 해당 한자가 들어간 낱말을 모아 눌러 듣게 한다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Elytra Reader Type Settings][type] |
-| かな 타자 | 한 글자를 연습장 격자 가운데 두고 바로 아래에서 답한다. 입력 직후 같은 위치에서 피드백을 받는다. | [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] · [Japanese Learning App][assembly] |
+| かな 타자 | 작은 글자까지 한 덩어리로 가운데 두고 바로 아래에서 답한다. 입력 직후 같은 위치에서 피드백을 받는다. | [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] · [Japanese Learning App][assembly] |
 | かな 글자 선택 | 선택 단위를 행·열로 묶고, 선택량과 연습 시작 버튼은 표 아래에 둔다. | [Learn Language][hatch] · [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] |
 | かな 한 바퀴 결과 | 정답률 아래에서 틀린 글자를 묶어 보고 곧바로 다시 연습한다. | [Nixtio][nixtio] · [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] |
 | 기사 읽기 | 본문 폭과 루비 줄간격을 확보하고, 한 문장 모드에서는 현재 문장의 배경을 주변 문장과 구별한다. | [Mobile Reading App][mobile] · [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] |
-| 설정 | 재생·발음·글꼴 등 목적별로 접어서 긴 목록을 줄인다. 펼친 그룹 안에서 값과 미리보기를 조정한다. | [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] · [Mobile Reading App][mobile] |
+| 설정 | 학습, 재생·발음, 화면·글꼴, 기록의 네 분류를 고른다. 분류 안에서 값과 미리보기를 조정한다. | [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] · [Mobile Reading App][mobile] |
 | 도움말 | 오늘 학습과 자유 연습을 나누고, 기능별로 조작과 키를 한 줄에서 읽게 한다. | [Keyboard shortcuts!!][keys] · [Command Palette & Global Search][commands] · [Elytra Reader Type Settings][type] |
 | 빈 덱과 예정된 복습이 없는 날 | 비어 있는 이유와 돌아갈 곳을 같은 면에 둔다. 필터 문제는 바로 설정을 열어 해결한다. | [LingoLoop][loop] · [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] |
 
