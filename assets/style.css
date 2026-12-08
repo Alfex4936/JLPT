@@ -113,7 +113,8 @@ kbd{
   text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:.22em
 }
 /* 우리가 그리지 않은 표면도 이 팔레트를 따라야 한다 */
-::selection{background:var(--accent-sunk);color:var(--fg)}
+::selection{background:var(--accent);color:var(--bg-elev)}
+:root[data-switching-theme] *,:root[data-switching-theme] *::before,:root[data-switching-theme] *::after{transition:none!important}
 :root{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
@@ -170,8 +171,9 @@ body.idle .chrome{opacity:0;pointer-events:none}
 .btn[aria-pressed="true"],.btn.on{color:var(--accent);border-color:var(--accent);background:var(--accent-sunk)}
 /* 독의 상태 토글은 여러 개가 동시에 켜진다 — 넷이 액센트를 두르면 액센트가 뜻을 잃는다.
    설정의 선택 버튼은 그룹당 하나만 켜지므로 '이게 지금 값' 이라는 액센트 의미가 살아 있다. */
-.readacts .btn.on,.drillacts .btn.on,#btnRate.on{color:var(--fg);border-color:var(--fg-3);background:transparent}
-.btn:disabled{opacity:.4;cursor:not-allowed}
+.drillacts .btn.on,#btnRate.on{color:var(--fg);border-color:var(--fg-3);background:transparent}
+.readacts .btn[aria-pressed="true"]{color:var(--fg);text-decoration:underline;text-underline-offset:.23em;text-decoration-thickness:2px}
+.btn:disabled,.btn:disabled:hover{color:var(--fg-3);background:var(--bg-sunk);border-color:var(--line);border-style:dashed;cursor:not-allowed}
 .btn-quiet{border-color:transparent}
 .btn-quiet:hover{border-color:var(--line)}
 .btn-icon{
@@ -513,7 +515,7 @@ select{
   border:1px solid var(--line);border-radius:var(--r);padding:.42rem .55rem;
   max-width:60%;cursor:pointer;
 }
-select:disabled{opacity:.4;cursor:not-allowed}
+select:disabled{opacity:1;color:var(--fg-3);-webkit-text-fill-color:currentColor;border-style:dashed;cursor:not-allowed}
 
 /* ---------- 도움말 ---------- */
 .overlay{
@@ -1318,6 +1320,7 @@ progress::-moz-progress-bar {background:var(--accent)}
 #meaningForm label {display:block;font-size:.84rem;color:var(--fg-2);margin-bottom:6px}
 .answer-field {display:flex;gap:6px}
 .answer-field input {width:0;flex:1;min-width:0;font:1rem var(--f-kr);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+.answer-field input::placeholder {color:var(--fg-3);opacity:1}
 .answer-field .start {background:var(--accent);color:var(--bg-elev);padding-inline:14px}
 #answerFeedback {font-size:.94rem;overflow-wrap:anywhere;padding:9px;margin:6px auto 10px;border-radius:6px;background:var(--bg-sunk);color:var(--fg)}
 #answerFeedback[data-correct="1"] {color:var(--accent);background:var(--accent-sunk)}

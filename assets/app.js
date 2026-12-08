@@ -1311,9 +1311,9 @@
     $('grades').hidden = kana || reading || S.study !== 'batch';
     drillActs.hidden = !kana;
     readActs.hidden = !reading;
-    $('btnAllKo').classList.toggle('on', S.koAll);
-    $('btnFuri').classList.toggle('on', S.furi);
-    $('btnOne').classList.toggle('on', S.readOne);
+    $('btnAllKo').setAttribute('aria-pressed', String(S.koAll));
+    $('btnFuri').setAttribute('aria-pressed', String(S.furi));
+    $('btnOne').setAttribute('aria-pressed', String(S.readOne));
     rateLbl.textContent = S.rate + '×';
     $('btnRate').classList.toggle('on', S.rate !== 1);
     $('btnRate').hidden = kana;           // かな 는 정답 뒤에 한 음만 읽는다
@@ -2267,7 +2267,7 @@
   function drawLv() {
     var cur = activeLevels();
     each($('lvChips').children, function (b) {
-      b.classList.toggle('on', cur.indexOf(Number(b.dataset.lv)) >= 0);
+      b.setAttribute('aria-pressed', String(cur.indexOf(Number(b.dataset.lv)) >= 0));
     });
   }
 
@@ -2277,7 +2277,7 @@
   });
   function drawDeckChips() {
     each(document.querySelectorAll('[data-deck]'), function (b) {
-      b.classList.toggle('on', b.dataset.deck === S.deck);
+      b.setAttribute('aria-pressed', String(b.dataset.deck === S.deck));
     });
   }
 
@@ -2288,12 +2288,18 @@
   var mqLight = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   function applyTheme() {
     var t = S.theme === 'auto' ? (mqLight && mqLight.matches ? 'light' : 'dark') : S.theme;
-    document.documentElement.dataset.theme = t;
+    var root = document.documentElement;
+    if (root.dataset.theme === t) return;
+    // 글자색이 이전 테마에서 보간되면 새 배경과 같은 밝기를 지나간다.
+    root.setAttribute('data-switching-theme', '');
+    root.dataset.theme = t;
+    root.getBoundingClientRect();
+    root.removeAttribute('data-switching-theme');
   }
   if (mqLight && mqLight.addEventListener) mqLight.addEventListener('change', function () { if (S.theme === 'auto') applyTheme(); });
   function drawThemeChips() {
     each(document.querySelectorAll('button[data-theme]'), function (b) {
-      b.classList.toggle('on', b.dataset.theme === S.theme);
+      b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme));
     });
   }
 
