@@ -117,3 +117,7 @@ Kosugi Maru 만 Apache-2.0 이다. OFL 로 뭉뚱그리지 말 것.
 | `data/reading.js` | ウィキニュース 파생 — **CC BY 4.0**, 출처 표시 필요 |
 | 폰트 (`assets/fonts/*`) | SIL OFL 1.1, Kosugi Maru 는 Apache-2.0 (사본 포함, 위 표) |
 | 음성 (`assets/audio/*`) | Gemini TTS 생성물. 구글이 소유권을 주장하지 않는다 — CC 표기는 붙이지 말 것 |
+
+## 학습장 표지
+
+가쓰시카 호쿠사이의 《가나가와 앞바다의 큰 파도》. 메트로폴리탄 미술관의 공개 도메인 이미지를 WebP로 변환해 앱에 포함했다. [소장품 45434](https://www.metmuseum.org/art/collection/search/45434)

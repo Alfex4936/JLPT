@@ -1,6 +1,6 @@
-# JLPT 낱말 셔플 (Quizlet 스타일) — 스펙
+# 낱말 일본어 학습장
 
-한국인 학습자용 JLPT N5~N1 단어 자동 슬라이드 웹앱. **완전 오프라인, `file://` 로 index.html 직접 열어 동작해야 한다** (fetch/XHR/모듈 import 금지 — 데이터는 `<script src>` 로 로드).
+한국인 학습자용 JLPT N5~N1 일일 어휘 학습과 자유 연습 웹앱. **완전 오프라인, `file://` 로 index.html 직접 열어 동작해야 한다** (fetch/XHR/모듈 import 금지 — 데이터는 `<script src>` 로 로드).
 
 ## 학습자 프로필 (설계 제약)
 - 한국어 모어. 히라가나/가타카나는 읽을 수 있음. **한자는 전혀 모름.**
@@ -197,7 +197,15 @@ window.JLPT_READING = {
 
 ## 시작 화면
 
-부트하면 **학습 선택 화면**이다(사용자 요구). 단어 / 한자 / かな 를 헤어라인으로 나눈 줄 목록으로 보여주고, 각 줄에 대표 글자·설명·수록량을 적는다. `H` 키 또는 상단 `학습 선택` 버튼으로 언제든 돌아온다. 데이터가 없는 덱의 줄은 비활성.
+홈의 주 동작은 오늘 학습 시작이다. 지난 7일 회상 기록과 현재 급수의 진도를 보여 준다. 자유 연습에서 단어·한자·かな·읽기를 고른다.
+
+## 오늘의 학습
+
+- 복습 기한이 지난 단어를 먼저 고르고 새 단어를 최대 5개 더한다. 오늘의 서로 다른 단어는 최대 12개다. 복습이 밀려도 새 단어가 남아 있으면 한 자리는 비워 둔다.
+- 소개 단계에서 표기·かな·한글 독음·뜻·예문을 읽고, 회상 단계에서는 뜻과 예문을 가린다. 첫 자기채점만 복습 간격에 반영한다. 결과 화면에서 전에 배운 단어를 몇 개나 스스로 떠올렸는지 따로 확인할 수 있다. 틀리면 가능할 때 다른 두 문제를 사이에 두고 한 번 더 묻는다.
+- 맞히면 기존 상자 일정에 따라 1·3·7·21·60일 간격으로 복습한다. 일 단위 일정은 해당 지역 날짜부터 유효하다. 틀리면 가장 짧은 간격으로 돌아간다. 같은 날 정해진 분량을 마치면 오늘 기록을 다시 볼 수 있다.
+- 현재 급수의 모든 단어가 두 번째 상자에 한 번씩 도달하면 다음 급수로 간다. 기존 복습 기록도 사용한다. 진도 숫자는 앱 안에서 자기채점한 기록이다.
+- 같은 날에는 카드, 정답 공개 상태와 남은 시간을 이어 간다. 탭을 숨기거나 45초 넘게 조작이 없으면 시간 누적이 멈춘다. 날짜가 바뀌면 새 분량을 고른다. 저장 키는 `jlpt.daily.v1`이며 단어별 일정은 `jlpt.srs.v1`을 공유한다.
 
 ## 비기능
 - 파일 구성: `index.html`, `assets/app.js`, `assets/style.css`, `assets/fonts/*`, `data/*.js`.
@@ -206,3 +214,35 @@ window.JLPT_READING = {
 - 렌더는 현재 카드만. rAF 루프는 자동 슬라이드가 재생 중일 때만 돈다.
 - 글꼴 미리보기 타일은 설정 패널을 처음 열 때 만든다 — 미리보기 글자 하나가 그 글꼴 파일을 통째로 받아 오기 때문이다.
 - `start.command`(더블클릭용): `python3 -m http.server` 로 로컬 서버 띄우고 브라우저 열기 — `file://` 제약을 확실히 피하는 경로도 제공.
+
+## 화면별 디자인 참고
+
+사용자가 매일 실제로 할 행동을 기준으로 Dribbble 시안에서 채택할 부분을 골랐다. 홈을 떠나면 판화 표지는 접히고, 학습할 글자와 그다음 행동이 중심에 온다.
+
+| 화면 | 적용한 결정 | 참고한 Dribbble 시안 |
+|---|---|---|
+| 홈과 최근 7일 기록 | 오늘 할 일 하나를 크게 표시한다. 복습량과 새 단어 수를 시작 전에 보여 주고, 최근 학습일과 급수 진도는 별도로 읽는다. | [LingoLoop][loop] · [Path, Speaking Practice & Progress][path] · [Nixtio][nixtio] |
+| 새 단어 익히기 | 일본어 표기와 독음 옆에 발음 버튼을 둔다. 뜻과 예문은 같은 면에 묶고 한 단어씩 읽는다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Learn Language][hatch] |
+| 뜻 떠올리기와 재시도 | 질문은 한 번에 하나다. 뜻과 예문 번역을 함께 가리고, 공개 뒤에만 스스로 채점한다. | [Path, Speaking Practice & Progress][path] · [Japanese Learning App][assembly] · [Learn Language][hatch] |
+| 오늘의 학습 결과 | 실제 첫 응답을 개수로 남기고, 다시 볼 일본어 단어와 읽기를 바로 확인한다. | [Nixtio][nixtio] · [Path, Speaking Practice & Progress][path] · [LingoLoop][loop] |
+| 자유 연습 · 단어 | 큰 표기, 읽기, 뜻, 예문의 순서를 유지한다. 카드 밖 재생 도구로 같은 표기 위치를 지킨다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Learn Language][hatch] |
+| 자유 연습 · 한자 | 훈음과 한국 한자음을 중심에 두고, 아래에는 해당 한자가 들어간 낱말을 모아 눌러 듣게 한다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Elytra Reader Type Settings][type] |
+| かな 타자 | 한 글자를 연습장 격자 가운데 두고 바로 아래에서 답한다. 입력 직후 같은 위치에서 피드백을 받는다. | [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] · [Japanese Learning App][assembly] |
+| かな 글자 선택 | 선택 단위를 행·열로 묶고, 선택량과 연습 시작 버튼은 표 아래에 둔다. | [Learn Language][hatch] · [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] |
+| かな 한 바퀴 결과 | 정답률 아래에서 틀린 글자를 묶어 보고 곧바로 다시 연습한다. | [Nixtio][nixtio] · [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] |
+| 기사 읽기 | 본문 폭과 루비 줄간격을 확보하고, 한 문장 모드에서는 현재 문장의 배경을 주변 문장과 구별한다. | [Mobile Reading App][mobile] · [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] |
+| 설정 | 재생·발음·글꼴 등 목적별로 접어서 긴 목록을 줄인다. 펼친 그룹 안에서 값과 미리보기를 조정한다. | [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] · [Mobile Reading App][mobile] |
+| 도움말 | 오늘 학습과 자유 연습을 나누고, 기능별로 조작과 키를 한 줄에서 읽게 한다. | [Keyboard shortcuts!!][keys] · [Command Palette & Global Search][commands] · [Elytra Reader Type Settings][type] |
+| 빈 덱과 예정된 복습이 없는 날 | 비어 있는 이유와 돌아갈 곳을 같은 면에 둔다. 필터 문제는 바로 설정을 열어 해결한다. | [LingoLoop][loop] · [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] |
+
+[loop]: https://dribbble.com/shots/27710152-Language-Learning-App-UI-Concept
+[path]: https://dribbble.com/shots/27953087-Language-Learning-App-UI-Path-Speaking-Practice-Progress
+[nixtio]: https://dribbble.com/shots/27103651-Language-Learning-App-UI-Design
+[assembly]: https://dribbble.com/shots/233815-Japanese-Learning-App-2-4
+[sherman]: https://dribbble.com/shots/26184990-Languages-Learning-App-UI-UX
+[hatch]: https://dribbble.com/shots/26943092-Learn-Language-UI-App
+[type]: https://dribbble.com/shots/10758489-Elytra-Reader-Type-Settings
+[book]: https://dribbble.com/shots/4359935-Book-Reader-App-Redesign-Reader-View-Settings
+[mobile]: https://dribbble.com/shots/27526137-Mobile-Reading-App
+[keys]: https://dribbble.com/shots/15635006-Keyboard-shortcuts
+[commands]: https://dribbble.com/shots/27774429-Command-Palette-Global-Search-Modal-UI

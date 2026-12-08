@@ -1,8 +1,12 @@
-# JLPT 단어 셔플
+# 낱말 · 매일 10분 일본어
 
-JLPT N5~N1 단어를 자동으로 넘기는 오프라인 플래시카드. 한국인 학습자용 — 한자를 못 읽어도 되게 **かな 읽기 + 한글 발음 + 한국 한자음**을 항상 같이 보여준다.
+**오늘 학습 시작**을 누르면 N5 단어를 하루 최대 10분 동안 연습한다. 복습할 단어부터 풀고 새 단어를 최대 5개 읽는다. 뜻을 가린 카드에서 한국어로 답을 말해 본 뒤 뜻을 확인하고 스스로 채점한다. 틀린 단어는 그날 한 번 더 나온다.
 
-세 가지를 연습한다. 열면 뭘 할지 고르는 화면이 먼저 나온다.
+다음 날에는 복습 기한이 된 단어가 먼저 나온다. 한 급수의 모든 단어를 두 번째 복습 상자까지 올리면 다음 급수로 진행한다. 이전 급수도 복습 목록에 남는다. 진행 상황은 같은 브라우저에 저장된다.
+
+회상과 분산 학습은 외국어 어휘 실험에서 장기 기억에 도움이 됐다. 하루 10분과 새 단어 5개는 이 학습장을 부담 없이 시작하기 위해 선택한 운영값이다. [인출 연습 연구](https://learninglab.psych.purdue.edu/downloads/2008/2008_Karpicke_Roediger_Science.pdf) · [제2언어 어휘 학습 연구 검토](https://www.cambridge.org/core/journals/studies-in-second-language-acquisition/article/review-of-laboratory-studies-of-adult-second-language-vocabulary-training/18F0A5D1FFC829CE05931B2EEE83124A)
+
+## 자유 연습
 
 | | 수록 | 방식 |
 |---|---|---|

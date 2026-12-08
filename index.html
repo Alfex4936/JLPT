@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark" data-fs="0">
+<html lang="ko" data-theme="light" data-fs="0">
 <head>
 <meta charset="utf-8">
 <!-- interactive-widget: 안드로이드 키보드가 올라오면 레이아웃 뷰포트까지 줄인다.
@@ -7,19 +7,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark light">
 <meta name="description" content="JLPT N5~N1 단어·한자·かな·읽기 연습. 완전 오프라인.">
-<title>JLPT 낱말 셔플</title>
+<title>낱말 · 매일 10분 일본어</title>
 
 <!-- 첫 페인트 전 테마 확정 (깜빡임 방지) -->
 <script>
 try{
-  var t=(JSON.parse(localStorage.getItem('jlpt.settings.v1')||'{}').theme)||'dark';
+  var t=(JSON.parse(localStorage.getItem('jlpt.settings.v1')||'{}').theme)||'light';
   document.documentElement.dataset.theme =
     t==='auto' ? (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark') : t;
 }catch(e){}
 </script>
 
 <!-- ?v= 는 캐시 무효화용. CSS/JS 고칠 때 숫자만 올리면 새로고침에서 확실히 반영된다 -->
-<link rel="stylesheet" href="assets/style.css?v=67">
+<link rel="stylesheet" href="assets/style.css?v=68">
 
 <!-- 데이터: 없는 파일은 조용히 무시된다 (fetch 없음, script 태그만).
      여기 있는 건 시작 화면이 쓰는 것뿐이다 — 개수표와 かな(3KB).
@@ -36,7 +36,7 @@ try{
   <header class="topbar chrome">
     <!-- 제목 줄도 학습 선택으로 가는 문이다. '자동 슬라이드'는 단어·한자에만 해당해서 모드 이름으로 바꿨다 -->
     <button class="mark" id="btnMark" type="button" title="학습 선택 (H)" aria-label="학습 선택">
-      <b>낱말</b> <span>단어 · 한자 · かな · 읽기</span>
+      <i aria-hidden="true" class="brand-sign">あ</i><b>낱말</b> <span>일본어 학습장</span>
     </button>
     <div class="deckinfo" id="deckinfo"></div>
     <div class="topacts">
@@ -56,30 +56,69 @@ try{
 
     <!-- 시작 화면. 카드 상자를 쓰지 않는 앱이라 모드도 헤어라인으로 나눈 줄 목록이다 -->
     <section class="home" id="home" hidden>
-      <h1 class="home-h">무엇을 연습할까요</h1>
+      <div class="home-title"><h1 class="home-h">오늘의 학습</h1><time id="studyDate"></time></div>
+      <div class="home-grid">
+        <div class="cover">
+          <div class="cover-copy">
+            <span class="volume" id="courseLevel">JLPT N5</span>
+            <h2>하루 10분<br>단어 연습</h2>
+            <p id="coursePlan">새 단어 5개부터 시작해요.</p>
+            <button class="start" id="dailyStart" type="button">오늘 학습 시작</button>
+          </div>
+          <figure class="print"><img src="assets/kanagawa.webp" alt="호쿠사이의 가나가와 앞바다의 큰 파도"><figcaption>葛飾北斎 <span>가나가와 앞바다의 큰 파도</span></figcaption></figure>
+        </div>
+        <aside class="record">
+          <h2>나의 학습 기록</h2>
+          <div class="week-title"><span>최근 7일</span><b id="weekCount"></b></div>
+          <div class="week" id="studyWeek"></div>
+          <div class="level-stat"><strong id="recordLevel">N5</strong><span id="levelCount"></span></div>
+          <progress id="levelBar" value="0" max="679" aria-label="급수별 복습 진도"></progress>
+          <p id="levelRule">복습에서 다시 맞힌 단어</p>
+        </aside>
+      </div>
+      <h2 class="library-h">자유 연습</h2>
       <div class="pickrows" id="pickRows">
         <button class="pickrow" data-go="words" type="button">
           <span class="pick-spec" aria-hidden="true">毎朝</span>
-          <span class="pick-txt"><b>단어</b><em>JLPT N5~N1 어휘. 한자음·예문·발음까지</em></span>
+          <span class="pick-txt"><b>단어</b><em>단어와 예문 자동 재생</em></span>
           <span class="pick-n" id="pickNWords"></span>
         </button>
         <button class="pickrow" data-go="kanji" type="button">
           <span class="pick-spec" aria-hidden="true">朝</span>
-          <span class="pick-txt"><b>한자</b><em>한 글자씩. 한국 한자음·훈음·쓰이는 단어</em></span>
+          <span class="pick-txt"><b>한자</b><em>훈음과 쓰임 익히기</em></span>
           <span class="pick-n" id="pickNKanji"></span>
         </button>
         <button class="pickrow" data-go="kana" type="button">
           <span class="pick-spec pick-spec-kana" aria-hidden="true">あア</span>
-          <span class="pick-txt"><b>かな</b><em>히라가나·가타카나 타자 연습. 로마자로 받아쓰기</em></span>
+          <span class="pick-txt"><b>かな</b><em>로마자로 받아쓰기</em></span>
           <span class="pick-n" id="pickNKana"></span>
         </button>
         <button class="pickrow" data-go="reading" type="button">
           <span class="pick-spec" aria-hidden="true">新聞</span>
-          <span class="pick-txt"><b>읽기</b><em>실제 뉴스 기사. 한자 위에 かな, 문장마다 번역과 발음</em></span>
+          <span class="pick-txt"><b>읽기</b><em>후리가나로 뉴스 읽기</em></span>
           <span class="pick-n" id="pickNRead"></span>
         </button>
       </div>
       <p class="home-foot" id="homeFoot"></p>
+    </section>
+
+    <section class="lesson" id="daily" hidden aria-label="오늘의 단어 연습">
+      <div class="lesson-head"><span id="dailyPhase"></span><span id="dailyClock"></span></div>
+      <progress id="dailyBar" aria-label="오늘 학습 진행률"></progress>
+      <div class="lesson-body">
+        <h1 id="dailyPrompt" tabindex="-1"></h1>
+        <div id="dailyTerm"><span id="dailyReading" lang="ja"></span><strong id="dailyWord" lang="ja"></strong>
+          <div class="sounds"><span id="dailyHangul"></span><button type="button" id="dailyAudio" aria-label="단어 발음 듣기">발음 듣기</button></div>
+        </div>
+        <div id="dailyAnswer" hidden><h2 id="dailyMeaning"></h2><p id="dailyHanja"></p>
+          <div id="dailyExample"><p id="dailyExJ" lang="ja"></p><small id="dailyExK" lang="ja"></small><small id="dailyExH"></small><p id="dailyExKo"></p></div>
+        </div>
+        <div id="dailyResult" hidden><p id="dailyNumbers"></p><p id="dailyReview" hidden></p><p id="dailyNext"></p></div>
+      </div>
+      <div class="lesson-actions">
+        <button class="btn" id="dailyMiss" type="button" hidden>다시 볼래요</button>
+        <button class="start" id="dailyNextBtn" type="button">뜻 확인</button>
+      </div>
     </section>
 
     <article class="card" id="card">
@@ -493,6 +532,7 @@ try{
 <div class="overlay" id="help" data-open="0" role="dialog" aria-modal="true" aria-label="키보드 단축키">
   <div class="sheet">
     <h2>키보드 단축키</h2>
+    <h3>오늘의 학습</h3><p class="hint">새 단어를 읽은 뒤 뜻을 떠올려 보세요. Tab으로 버튼을 고르고 Enter로 누릅니다. H로 학습장에 돌아가도 이어서 할 수 있습니다.</p><h3>자유 연습</h3>
     <div class="keys">
       <div><kbd>Space</kbd> 재생 / 일시정지</div>
       <div><kbd>←</kbd> 이전 단어</div>
@@ -530,6 +570,6 @@ try{
   </div>
 </div>
 
-<script src="assets/app.js?v=64"></script>
+<script src="assets/app.js?v=65"></script>
 </body>
 </html>
