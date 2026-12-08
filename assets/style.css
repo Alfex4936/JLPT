@@ -637,7 +637,7 @@ select:disabled{opacity:.4;cursor:not-allowed}
   color:var(--fg);line-height:1.25;
 }
 .pickrows{display:flex;flex-direction:column;border-top:1px solid var(--line)}
-/* 카드 상자 대신 헤어라인. hover 는 예문 줄과 같은 왼쪽 액센트 띠 idiom */
+/* 자유 연습 선택 카드 */
 .pickrow{
   display:flex;align-items:center;gap:clamp(.9rem,2vw,1.5rem);
   width:100%;text-align:left;font:inherit;cursor:pointer;
@@ -655,7 +655,6 @@ select:disabled{opacity:.4;cursor:not-allowed}
   transition:color .18s ease;
 }
 .pick-spec-kana{font-family:var(--f-kana);letter-spacing:.02em}
-.pickrow:hover .pick-spec{color:var(--accent)}
 .pick-txt{display:flex;flex-direction:column;gap:.25rem;min-width:0;flex:1}
 .pick-txt b{
   font-family:var(--f-kr);font-weight:700;color:var(--fg);
@@ -1126,6 +1125,10 @@ progress::-moz-progress-bar {background:var(--accent)}
 [data-go="kanji"] .pick-spec {background:#f2dfcf;color:#784734}
 [data-go="kana"] .pick-spec {background:#e7e0f0;color:#5b4f77}
 [data-go="reading"] .pick-spec {background:#dce7ec;color:#365767}
+:root[data-theme="dark"] [data-go="words"] .pick-spec {background:#2c433d;color:#d3ead8}
+:root[data-theme="dark"] [data-go="kanji"] .pick-spec {background:#494039;color:#ffdec2}
+:root[data-theme="dark"] [data-go="kana"] .pick-spec {background:#403c4e;color:#e4d9f7}
+:root[data-theme="dark"] [data-go="reading"] .pick-spec {background:#30424e;color:#d4e8fa}
 .pick-txt {grid-row:2;grid-column:1/-1;gap:4px}
 .pick-txt b {font-size:1rem;letter-spacing:-.03em}
 .pick-txt em {font-size:.8rem}
@@ -1372,7 +1375,7 @@ progress::-moz-progress-bar {background:var(--accent)}
   .ex:hover .wave-near,.ex:has(:focus-visible) .wave-near {animation:sound-ink .42s ease-out}
   .ex:hover .wave-far,.ex:has(:focus-visible) .wave-far {animation:sound-ink .48s .06s ease-out}
   .pick-spec {transition:transform .22s cubic-bezier(.2,.8,.3,1)}
-  .pickrow:hover .pick-spec {transform:translateY(-2px) rotate(-3deg)}
+  .pickrow:hover .pick-spec {transform:translateY(-2px)}
 }
 @keyframes sound-ink {from{opacity:.15;transform:translateX(-2px)}to{opacity:1;transform:translateX(0)}}
 
