@@ -147,7 +147,7 @@ window.JLPT_KANA = {
 - 정답 확인 뒤(또는 정답 공개 시) 그 글자를 TTS 로 읽는다. **그 전에는 읽지 않는다** — 정답을 알려주는 셈이 된다.
 - 틀린 글자는 같은 바퀴 안에서 다시 나온다. 카운터는 `한 번에 맞힌 글자 / 선택 글자 수`.
 - 글자별 `[정답, 오답]` 을 `jlpt.kanastat.v1` 에 쌓는다.
-- 한 바퀴가 끝나면 **틀린 글자가 있을 때만** 정리 화면을 띄운다(글자 + 로마자·한글 + 틀린 횟수, `틀린 N자만 다시` / `새 바퀴`). 다 맞힌 바퀴는 멈추지 않고 다음 바퀴로 넘어간다.
+- 한 바퀴가 끝나면 오답 없이 맞힌 글자 수를 전체 글자 수와 함께 표시한다. 오답이 있으면 해당 글자만 다시 연습할 수 있다. 만점이면 새 바퀴를 시작할 수 있다.
 - 자동 전환 타이머·진행 바·이전/다음 버튼은 이 모드에서 쓰지 않는다.
 - 모바일: 입력칸 font-size ≥ 16px(iOS 확대 방지), 도크는 한 줄.
 
@@ -226,17 +226,17 @@ window.JLPT_READING = {
 | 화면 | 적용한 결정 | 참고한 Dribbble 시안 |
 |---|---|---|
 | 홈과 최근 7일 기록 | 오늘 할 일 하나를 크게 표시한다. 복습량과 새 단어 수를 시작 전에 보여 주고, 최근 학습일과 급수 진도는 별도로 읽는다. | [LingoLoop][loop] · [Path, Speaking Practice & Progress][path] · [Nixtio][nixtio] |
-| 새 단어 익히기 | 일본어 표기와 독음 옆에 발음 버튼을 둔다. 뜻과 예문은 같은 면에 묶고 한 단어씩 읽는다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Learn Language][hatch] |
+| 새 단어 익히기 | 일본어 표기와 독음 옆에 발음 버튼을 둔다. 넓은 화면에서 뜻과 예문을 옆에 놓는다. 뜻과 예문은 같은 면에 묶고 한 단어씩 읽는다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Learn Language][hatch] |
 | 뜻 떠올리기와 재시도 | 질문은 한 번에 하나다. 뜻과 예문 번역을 함께 가리고, 한국어 뜻을 제출하면 채점과 함께 정답을 공개한다. | [Path, Speaking Practice & Progress][path] · [Japanese Learning App][assembly] · [Learn Language][hatch] |
-| 오늘의 학습 결과 | 실제 첫 응답을 개수로 남기고, 다시 볼 일본어 단어와 읽기를 바로 확인한다. | [Nixtio][nixtio] · [Path, Speaking Practice & Progress][path] · [LingoLoop][loop] |
-| 자유 연습 · 단어 | 큰 표기, 읽기, 뜻, 예문의 순서를 유지한다. 카드 밖 재생 도구로 같은 표기 위치를 지킨다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Learn Language][hatch] |
+| 오늘의 학습 결과 | 첫 정답 수와 다시 본 단어 수를 분리한다. 오답마다 읽기와 한국어 뜻을 같은 줄에 둔다. | [Nixtio][nixtio] · [Path, Speaking Practice & Progress][path] · [LingoLoop][loop] |
+| 자유 연습 · 단어 | 넓은 화면은 표기와 뜻을 두 단으로, 예문은 아래 전폭으로 읽는다. 음성 호버는 예문 옆 스피커에만 표시한다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Learn Language][hatch] |
 | 자유 연습 · 한자 | 훈음과 한국 한자음을 중심에 두고, 아래에는 해당 한자가 들어간 낱말을 모아 눌러 듣게 한다. | [Japanese Learning App][assembly] · [Languages Learning][sherman] · [Elytra Reader Type Settings][type] |
 | かな 타자 | 작은 글자까지 한 덩어리로 가운데 두고 바로 아래에서 답한다. 입력 직후 같은 위치에서 피드백을 받는다. | [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] · [Japanese Learning App][assembly] |
-| かな 글자 선택 | 선택 단위를 행·열로 묶고, 선택량과 연습 시작 버튼은 표 아래에 둔다. | [Learn Language][hatch] · [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] |
-| かな 한 바퀴 결과 | 정답률 아래에서 틀린 글자를 묶어 보고 곧바로 다시 연습한다. | [Nixtio][nixtio] · [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] |
+| かな 글자 선택 | 히라가나와 가타카나를 전환하고 열 단위로 선택한다. 두 문자 종류를 합친 선택량을 시작 버튼 옆에서 본다. | [Learn Language][hatch] · [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] |
+| かな 한 바퀴 결과 | 서로 다른 글자 수를 분모로 표시한다. 오답 글자와 독음·횟수를 같은 줄에서 보고 바로 재도전한다. | [Nixtio][nixtio] · [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] |
 | 기사 읽기 | 본문 폭과 루비 줄간격을 확보하고, 한 문장 모드에서는 현재 문장의 배경을 주변 문장과 구별한다. | [Mobile Reading App][mobile] · [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] |
 | 설정 | 학습, 재생·발음, 화면·글꼴, 기록의 네 분류를 고른다. 분류 안에서 값과 미리보기를 조정한다. | [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] · [Mobile Reading App][mobile] |
-| 도움말 | 오늘 학습과 자유 연습을 나누고, 기능별로 조작과 키를 한 줄에서 읽게 한다. | [Keyboard shortcuts!!][keys] · [Command Palette & Global Search][commands] · [Elytra Reader Type Settings][type] |
+| 도움말 | 들어온 화면에 해당하는 조작을 먼저 펼친다. 상단 닫기와 키보드 포커스 복귀를 제공한다. | [Keyboard shortcuts!!][keys] · [Command Palette & Global Search][commands] · [Elytra Reader Type Settings][type] |
 | 빈 덱과 예정된 복습이 없는 날 | 비어 있는 이유와 돌아갈 곳을 같은 면에 둔다. 필터 문제는 바로 설정을 열어 해결한다. | [LingoLoop][loop] · [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] |
 
 [loop]: https://dribbble.com/shots/27710152-Language-Learning-App-UI-Concept
@@ -250,3 +250,21 @@ window.JLPT_READING = {
 [mobile]: https://dribbble.com/shots/27526137-Mobile-Reading-App
 [keys]: https://dribbble.com/shots/15635006-Keyboard-shortcuts
 [commands]: https://dribbble.com/shots/27774429-Command-Palette-Global-Search-Modal-UI
+
+## 2026년 12월 화면 검토
+
+[Dribbble 학습 화면 최근순 목록](https://dribbble.com/search/shots/recent?q=learning+streak&timeframe=now)에서 Edtech, Smart Learning, LingoLoop를 다시 살펴봤다. 검색 색인일과 작품 게시일은 구분한다. 아래 시안은 이번 검토에 추가한 참고 자료이며 위 표에는 각 화면의 참고 작품을 세 개 이상 적었다.
+
+| 참고 화면 | 이번에 적용한 선택 |
+|---|---|
+| [Edtech Mobile Learning](https://dribbble.com/shots/27941714-Edtech-Mobile-Learning-App-Design) | 학습을 끝내는 지점에서 다음 행동 하나를 강조한다. 결과의 그림은 홈과 같은 판화를 쓴다. |
+| [Smart Learning](https://dribbble.com/shots/27883438-E-Learning-Mobile-App-UI-Design-Smart-Learning-App) | 성취 수치와 다음 연습을 두 영역으로 묶고 좁은 화면에서 위아래로 배치한다. |
+| [Lexquilo](https://dribbble.com/shots/27770213-Language-Learning-Practice-App) | 학습, 응답, 피드백에 필요한 정보량을 다르게 둔다. |
+| [LingoFlow](https://dribbble.com/shots/27872160-LingoFlow-Gamified-Language-Learning-App) | 학습 결과에서 누적 기록을 접고 이번 바퀴와 오답 재도전을 우선한다. |
+| [Animated Onboarding Flow](https://dribbble.com/shots/27424578-Animated-Onboarding-Flow-AI-Language-Learning-App) · [Interactive Audio Buttons](https://dribbble.com/shots/3971100-Interactive-audio-and-video-buttons) | 카드를 넘기는 방향을 움직임에 연결한다. 예문 위에서는 글과 번역을 고정하고 음성 아이콘이 짧게 반응한다. |
+
+학습 설계에서 참고한 근거와 적용 범위는 다음과 같다.
+
+- 어휘를 먼저 회상한 뒤 답을 확인하도록 했다. 첫 응답을 따로 저장하고, 그날 틀린 항목만 다시 풀 수 있다. [외국어 어휘 인출 실험](https://pubmed.ncbi.nlm.nih.gov/18276894/) · [오류와 교정 피드백 연구 검토](https://doi.org/10.1146/annurev-psych-010416-044022)
+- 관련 정보를 가깝게 두는 원칙을 참고해 오답 글자·로마자·한글 읽기를 한 줄에 묶었다. 공간 근접성 메타분석은 주로 도해와 설명을 다루므로 이 앱에서 같은 효과 크기를 기대한다고 단정할 수 없다. [공간 근접성과 분할 주의 메타분석](https://eric.ed.gov/?id=EJ1186641)
+- 방향 전환 235ms는 읽던 자리를 놓치지 않도록 선택한 디자인 값이다. 문장이나 뜻이 먼저 바뀌고 입력은 즉시 가능하다. 시스템에서 모션 감소를 설정하면 이동·흔들림·막대 출현 효과를 끈다. [W3C 상호작용 애니메이션](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html)

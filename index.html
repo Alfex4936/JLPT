@@ -19,7 +19,7 @@ try{
 </script>
 
 <!-- ?v= 는 캐시 무효화용. CSS/JS 고칠 때 숫자만 올리면 새로고침에서 확실히 반영된다 -->
-<link rel="stylesheet" href="assets/style.css?v=70">
+<link rel="stylesheet" href="assets/style.css?v=71">
 
 <!-- 데이터: 없는 파일은 조용히 무시된다 (fetch 없음, script 태그만).
      여기 있는 건 시작 화면이 쓰는 것뿐이다 — 개수표와 かな(3KB).
@@ -119,7 +119,7 @@ try{
           <div class="memory-notes" id="dailyMemory" aria-label="글자별 기억 단서" hidden></div>
           <div id="dailyExample"><p id="dailyExJ" lang="ja"></p><small id="dailyExK" lang="ja"></small><small id="dailyExH"></small><p id="dailyExKo"></p></div>
         </div>
-        <div id="dailyResult" hidden><p id="dailyNumbers"></p><p id="dailyReview" hidden></p><p id="dailyNext"></p></div>
+        <div id="dailyResult" hidden><dl id="dailyNumbers"><div><dt>첫 시도 정답</dt><dd id="dailyOK"></dd></div><div><dt>다시 본 단어</dt><dd id="dailyAgain"></dd></div></dl><p id="dailyReview" hidden></p><p id="dailyNext"></p><ul id="dailyMissList" hidden></ul></div>
       </div>
       <div class="lesson-actions">
         <button class="btn" id="dailyMiss" type="button" hidden>모르겠어요</button>
@@ -134,6 +134,7 @@ try{
         <span class="seen" id="cSeen"></span>
       </div>
 
+      <div class="term-column">
       <p class="kana" id="cKana"></p>
       <h1 class="word" id="cWord" title="클릭하면 발음 (V)"></h1>
 
@@ -144,6 +145,8 @@ try{
       </p>
       <p class="hjp" id="cHjp" hidden></p>
 
+      </div>
+      <div class="meaning-column">
       <div id="deckReview" hidden>
         <form id="deckAnswerForm">
           <label for="deckAnswer">한국어 뜻</label>
@@ -160,10 +163,12 @@ try{
         <button class="mask" id="btnMask" type="button">뜻 보기 <kbd>↑</kbd></button>
       </div>
 
+      </div>
       <hr class="rule" id="ruleEx">
 
       <div class="ex" id="cEx" title="클릭하면 예문 발음">
-        <p class="ex-j" id="cExJ"></p>
+        <div class="ex-lead"><p class="ex-j" id="cExJ" lang="ja"></p>
+          <button id="btnExAudio" class="sound-cue" type="button" aria-label="예문 발음 듣기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l4-4v14l-4-4H4z"/><path class="wave-near" d="M14 9a5 5 0 0 1 0 6"/><path class="wave-far" d="M17 6a9 9 0 0 1 0 12"/></svg></button></div>
         <p class="ex-o" id="cExO"></p>
         <div class="pron" id="cPron">
           <p class="ex-k" id="cExK"></p>
@@ -194,17 +199,22 @@ try{
       <p class="en" id="cEn" hidden></p>
     </article>
 
-    <!-- 한 바퀴 끝. 틀린 글자가 있을 때만 뜬다 — 보여줄 게 없으면 멈출 이유도 없다 -->
-    <section class="summary" id="summary" hidden>
-      <h2 class="sum-h" id="sumH">한 바퀴 완료</h2>
-      <p class="sum-line" id="sumLine"></p>
-      <p class="sum-rate" id="sumRate"></p>
-      <p class="sum-rec" id="sumRec"></p>
-      <div class="sum-grid" id="sumGrid"></div>
-      <div class="sum-acts">
-        <button class="btn btn-go" id="btnRetryMiss" type="button">틀린 글자만 다시 <kbd>↵</kbd></button>
-        <button class="btn" id="btnNextRound" type="button">새 바퀴</button>
+    <section class="summary" id="summary" aria-labelledby="sumH" hidden>
+      <header class="round-head"><h2 class="sum-h" id="sumH" tabindex="-1"></h2></header>
+      <div class="round-score">
+        <p id="sumLine">오답 없이 맞힌 글자</p>
+        <p class="round-count"><strong id="roundClean"></strong><span id="roundTotal"></span></p>
+        <progress id="roundBar" aria-label="오답 없이 맞힌 글자"></progress>
       </div>
+      <div class="round-review">
+        <h3 id="roundReviewTitle"></h3>
+        <ul class="sum-grid" id="sumGrid"></ul>
+        <div class="sum-acts">
+          <button class="btn btn-go" id="btnRetryMiss" type="button"></button>
+          <button class="btn" id="btnNextRound" type="button">새 바퀴</button>
+        </div>
+      </div>
+      <details class="round-history"><summary>누적 연습 기록</summary><p id="sumRec"></p></details>
     </section>
 
     <output class="toast" id="toast" data-on="0" aria-live="polite"></output>
@@ -537,10 +547,12 @@ try{
     <header class="sheet-head">
       <h2>연습할 글자</h2>
       <div class="chips">
-        <button class="btn" id="btnKanaAll" type="button">전체</button>
-        <button class="btn" id="btnKanaNone" type="button">해제</button>
+        <button class="btn" id="btnKanaAll" type="button" title="두 문자 종류를 모두 선택">전체 선택</button>
+        <button class="btn" id="btnKanaNone" type="button" title="두 문자 종류를 모두 해제">전체 해제</button>
+        <button class="btn" id="btnPickClose" type="button">닫기</button>
       </div>
     </header>
+    <nav id="kanaScripts" aria-label="연습할 문자 종류"><button type="button" data-script="h" aria-pressed="true">히라가나</button><button type="button" data-script="k" aria-pressed="false">가타카나</button></nav>
     <div class="sheet-body" id="kanaGrids"></div>
     <footer class="sheet-foot">
       <p class="hint" id="kanaPickHint"></p>
@@ -550,10 +562,10 @@ try{
 </div>
 
 <!-- ---------------- 도움말 ---------------- -->
-<div class="overlay" id="help" data-open="0" role="dialog" aria-modal="true" aria-label="키보드 단축키">
+<div class="overlay" id="help" data-open="0" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <div class="sheet">
-    <h2>키보드 단축키</h2>
-    <h3>오늘의 학습</h3><p class="hint">복습할 때 한국어 뜻 한 가지를 입력하고 Enter로 채점하세요. H로 학습장에 돌아가도 이어서 할 수 있습니다.</p><h3>자유 연습</h3>
+    <header class="help-head"><h2 id="helpTitle">학습 도움말</h2><button class="btn" id="btnHelpClose" type="button">닫기</button></header>
+    <details name="help-section" data-help="daily" open><summary>오늘의 학습</summary><p class="hint">복습할 때 한국어 뜻 한 가지를 입력하고 Enter로 채점하세요. H로 학습장에 돌아가도 이어서 할 수 있습니다.</p></details><details name="help-section" data-help="study"><summary>단어·한자 연습</summary>
     <div class="keys">
       <div><kbd>Space</kbd> 재생 / 일시정지</div>
       <div><kbd>←</kbd> 이전 단어</div>
@@ -570,7 +582,7 @@ try{
       <div><kbd>?</kbd> 이 도움말</div>
       <div><kbd>Esc</kbd> 패널 닫기</div>
     </div>
-    <h2 class="keys-h">읽기</h2>
+    </details><details name="help-section" data-help="reading"><summary>읽기</summary>
     <div class="keys">
       <div><kbd>K</kbd> 번역 모두 보기 / 숨기기</div>
       <div><kbd>R</kbd> 후리가나 켜기 / 끄기</div>
@@ -580,18 +592,18 @@ try{
     </div>
     <p class="hint">문장을 누르면 그 문장을 읽어 줍니다. 눈 버튼은 그 문장의 번역만 엽니다.</p>
 
-    <h2 class="keys-h">かな 연습</h2>
+    </details><details name="help-section" data-help="kana"><summary>가나 연습</summary>
     <div class="keys">
       <div><kbd>a</kbd><kbd>b</kbd><kbd>c</kbd> 로마자를 입력하면 맞는 순간 다음 글자로</div>
       <div><kbd>↵</kbd> 정답 보기</div>
       <div><kbd>Esc</kbd> 입력칸에서 나가기 (다른 단축키 사용)</div>
     </div>
-    <p class="hint">클릭으로도 읽습니다. 큰 단어를 누르면 단어, 예문 줄을 누르면 예문.</p>
-    <button class="btn" id="btnHelpClose" type="button">닫기</button>
+    </details>
+
   </div>
 </div>
 
 <script src="assets/meaning.js?v=1"></script>
-<script src="assets/app.js?v=68"></script>
+<script src="assets/app.js?v=69"></script>
 </body>
 </html>
