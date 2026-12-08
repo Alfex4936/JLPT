@@ -209,7 +209,7 @@ window.JLPT_READING = {
 
 ## 글자별 암기 단서
 
-오늘의 학습과 자유 연습에서 낱말의 각 한자를 한 번씩 표시한다. 훈음, 관련 낱말의 읽기와 뜻을 함께 쓰고, 부수는 Unicode 17.0의 사전 분류를 따른다. 일부 글자의 시각 연상은 편집한 기억 장면이다. 뜻을 답하기 전에는 단서를 가린다. [한자 학습과 이미지 연상 연구](https://www.jstage.jst.go.jp/article/jjep1953/48/4/48_389/_article/-char/en) · [Unicode Unihan](https://www.unicode.org/reports/tr38/#kRSUnicode)
+오늘의 학습과 자유 연습에서 낱말의 각 한자를 한 번씩 표시한다. 훈음, 관련 낱말의 읽기와 뜻을 함께 쓰고, 부수는 Unicode 17.0의 사전 분류를 따른다. 일부 글자의 시각 연상은 편집한 기억 장면이다. 뜻을 답하기 전에는 단서를 가린다. 글자 버튼은 같은 자리에 두고, 누른 글자의 설명 하나를 버튼 줄 아래에 펼친다. 같은 글자를 다시 누르면 접힌다. [한자 학습과 이미지 연상 연구](https://www.jstage.jst.go.jp/article/jjep1953/48/4/48_389/_article/-char/en) · [Unicode Unihan](https://www.unicode.org/reports/tr38/#kRSUnicode)
 
 ## 비기능
 - 파일 구성: `index.html`, `assets/app.js`, `assets/style.css`, `assets/fonts/*`, `data/*.js`.
@@ -234,7 +234,7 @@ window.JLPT_READING = {
 | かな 타자 | 작은 글자까지 한 덩어리로 가운데 두고 바로 아래에서 답한다. 입력 직후 같은 위치에서 피드백을 받는다. | [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] · [Japanese Learning App][assembly] |
 | かな 글자 선택 | 히라가나와 가타카나를 전환하고 열 단위로 선택한다. 두 문자 종류를 합친 선택량을 시작 버튼 옆에서 본다. | [Learn Language][hatch] · [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] |
 | かな 한 바퀴 결과 | 서로 다른 글자 수를 분모로 표시한다. 오답 글자와 독음·횟수를 같은 줄에서 보고 바로 재도전한다. | [Nixtio][nixtio] · [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] |
-| 기사 읽기 | 본문 폭과 루비 줄간격을 확보하고, 한 문장 모드에서는 현재 문장의 배경을 주변 문장과 구별한다. | [Mobile Reading App][mobile] · [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] |
+| 기사 읽기 | 본문 폭과 루비 줄간격을 확보하고, 한 문장 모드에서는 글자 크기와 다음 문장 표지로 읽는 위치를 구별한다. | [Mobile Reading App][mobile] · [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] |
 | 설정 | 학습, 재생·발음, 화면·글꼴, 기록의 네 분류를 고른다. 분류 안에서 값과 미리보기를 조정한다. | [Elytra Reader Type Settings][type] · [Book Reader View & Settings][book] · [Mobile Reading App][mobile] |
 | 도움말 | 들어온 화면에 해당하는 조작을 먼저 펼친다. 상단 닫기와 키보드 포커스 복귀를 제공한다. | [Keyboard shortcuts!!][keys] · [Command Palette & Global Search][commands] · [Elytra Reader Type Settings][type] |
 | 빈 덱과 예정된 복습이 없는 날 | 비어 있는 이유와 돌아갈 곳을 같은 면에 둔다. 필터 문제는 바로 설정을 열어 해결한다. | [LingoLoop][loop] · [Learn Language][hatch] · [Path, Speaking Practice & Progress][path] |

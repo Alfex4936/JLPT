@@ -565,12 +565,29 @@
   function memoryNotes(host, w) {
     if (host._word === w) return;
     host._word = w; host.textContent = '';
+    var choices = document.createElement('div');
+    choices.className = 'memory-choices';
+    host.appendChild(choices);
     var letters = (w.w || w.c || '').match(/[一-鿿]/g) || [];
     letters.filter(function (c, i) { return letters.indexOf(c) === i && kanjiIndex[c]; }).forEach(function (c) {
-      var k = kanjiIndex[c], box = document.createElement('details'), label = document.createElement('summary');
+      var k = kanjiIndex[c], box = document.createElement('div'), label = document.createElement('button');
+      box.className = 'memory-hint'; box.id = host.id + '-' + c; box.hidden = true;
+      label.type = 'button';
+      label.setAttribute('aria-controls', box.id);
+      label.setAttribute('aria-expanded', 'false');
       var glyph = document.createElement('b'); glyph.lang = 'ja'; glyph.textContent = c;
       var hint = document.createElement('span'); hint.textContent = '암기 단서';
-      label.appendChild(glyph); label.appendChild(hint); box.appendChild(label);
+      label.appendChild(glyph); label.appendChild(hint); choices.appendChild(label);
+      label.onclick = function () {
+        var opening = box.hidden;
+        var previous = choices.querySelector('[aria-expanded="true"]');
+        if (previous) {
+          previous.setAttribute('aria-expanded', 'false');
+          $(previous.getAttribute('aria-controls')).hidden = true;
+        }
+        label.setAttribute('aria-expanded', String(opening));
+        box.hidden = !opening;
+      };
       var meaning = document.createElement('strong');
       meaning.textContent = [k.hun, (k.ko || []).slice(0,2).join(' · ')].filter(Boolean).join('  /  ');
       box.appendChild(meaning);
@@ -592,11 +609,10 @@
       }
       host.appendChild(box);
     });
-    host.hidden = !host.childElementCount;
+    host.hidden = !choices.childElementCount;
   }
 
 
-  $('kanjiMemory').addEventListener('toggle', function () { if (!card.hidden) fit(); }, true);
   function paintKanji(w) {
     memoryNotes($('kanjiMemory'), w);
     cLv.textContent = LV_LABEL[w.lv] || ('N' + w.lv);
