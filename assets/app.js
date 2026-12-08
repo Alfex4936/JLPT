@@ -1376,7 +1376,8 @@
       /* 첫 카드도 읽어야 한다. 예전에는 speak() 를 go() 에서만 불러서 모드에 들어온 직후
          한 장이 조용했다 — '카드마다 자동 읽기' 가 켜져 있는데 첫 장만 빠지는 셈이었다.
          かな 는 speak() 안에서 스스로 막는다(답을 보기 전에 읽어주면 정답을 알려준다). */
-      if (S.ttsAuto) speak();
+      var canAutoplay = !atUid || (navigator.userActivation && navigator.userActivation.hasBeenActive);
+      if (S.ttsAuto && canAutoplay) speak();
       syncHash();
       focusDrill();
       wake();
@@ -1695,7 +1696,7 @@
       ? 'assets/audio/ex/' + encodeURIComponent(String(w.i)) + '.opus' + AUDIO_V : null;
   }
   function playClip(url, text) {
-    var a = new Audio(url);
+    var a = new Audio(url), handled = false, seq = speakSeq;
     clips.push(a);
     a.volume = S.vol;
     a.playbackRate = S.rate;
@@ -1705,22 +1706,23 @@
       sayState();
     };
     // 파일이 없거나 코덱을 못 읽으면 조용히 죽지 말고 기기 TTS 로 넘긴다
-    a.onerror = function () {
+    function failed(error) {
+      if (handled) return;
+      handled = true;
       drop();
-      if (SS && voices.length) speakChain([text], speakSeq);
-    };
+      if (seq !== speakSeq || (error && error.name === 'AbortError')) return;
+      if (SS && voices.length) speakChain([text], seq);
+      else toast('발음을 재생하지 못했어요. 발음 버튼을 다시 눌러 주세요.');
+    }
+    a.onerror = failed;
     a.onplaying = sayState;
     a.onended = drop;
     /* 거부를 삼키면 안 된다. 자동재생이 막히거나 기기가 무음이면 소리도 표시도 없어서
        앱이 고장난 것과 구별되지 않았다. 거부는 기기 TTS 로 넘기고, 그것도 없으면 말해 준다. */
     try {
       var pr = a.play();
-      if (pr && pr['catch']) pr['catch'](function () {
-        drop();
-        if (SS && voices.length) speakChain([text], speakSeq);
-        else toast('소리를 낼 수 없습니다 · 화면을 한 번 누르거나 기기 음소거를 확인하세요');
-      });
-    } catch (e) { drop(); }
+      if (pr && pr['catch']) pr['catch'](failed);
+    } catch (e) { failed(e); }
   }
   /* 소리가 나는 동안 보이는 상태. 이 앱에서 가장 자주 하는 동작인데 아무 변화가 없었다. */
   function sayState() {
