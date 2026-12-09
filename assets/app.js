@@ -1495,6 +1495,10 @@
     paint();
     if (card.hidden) return;
     if (S.set === 'reading') {
+      if (S.readOne) {
+        artNodes[sentIdx].el.scrollTop = 0;
+        if (artNodes[sentIdx + 1]) artNodes[sentIdx + 1].el.scrollTop = 0;
+      }
       arrive(S.readOne ? artBody.querySelector('.is-now') : artBody, direction);
     } else {
       arrive(cWord, direction);
