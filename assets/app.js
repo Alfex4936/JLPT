@@ -1842,11 +1842,12 @@
     sayChain(q, speakSeq);
   }
   // 예문만 읽기. ek(かな)를 먼저 쓴다 — 한자 표기는 음성이 읽기를 틀릴 수 있다.
-  function speakEx() {
-    if (!S.tts) return;                       // 음원이 있으면 기기 음성이 없어도 읽는다
-    var w = current(); if (!w || !(w.ek || w.e)) return;
+  function speakEx(w) {
+    if (!S.tts || !w || !(w.ek || w.e)) return;
     stopSpeak();
-    sayChain([{ t: w.ek || w.e, url: exClip(w) }], speakSeq);
+    var text = w.ek || w.e, url = exClip(w);
+    if (url) playClip(url, text);
+    else if (SS && voices.length) speakChain([text], speakSeq);
   }
 
   /* ---------------- 화면 절전 방지 ---------------- */
@@ -1915,7 +1916,7 @@
   cEx.onclick = function () {
     var sel = window.getSelection && window.getSelection();
     if (sel && !sel.isCollapsed) return;
-    speakEx();
+    speakEx(current());
   };
   $('btnMask').onclick = reveal;
   $('btnFs').onclick = toggleFs;
@@ -2091,7 +2092,7 @@
   var drawTts = sw('swTts', 'tts', function () { syncMute(); drawVol(); paintChrome(); });
   function syncMute() {
     var muted = !S.tts;
-    $('dailyAudio').disabled = $('dailySoundPreview').disabled = muted;
+    $('dailyAudio').disabled = $('dailyExAudio').disabled = $('dailySoundPreview').disabled = muted;
     $('icMute').setAttribute('d', muted ? ICON_MUTED : ICON_SOUND);
     $('btnMute').setAttribute('aria-pressed', muted ? 'true' : 'false');
     $('btnMute').setAttribute('aria-label', muted ? '음소거 해제' : '음소거');
@@ -2925,6 +2926,12 @@
     if (s && !s.done) sayWord(lessonWords[s.steps[s.index].id].k);
   }
   $('dailyAudio').onclick = function () { advanceClock(); lastInteraction = Date.now(); playDailyWord(); };
+  $('dailyExAudio').onclick = function () {
+    var s = journal.session;
+    if (!s || s.done) return;
+    advanceClock(); lastInteraction = Date.now();
+    speakEx(lessonWords[s.steps[s.index].id]);
+  };
   $('dailySoundSettings').onclick = function () {
     if (syncJournal() || screen !== 'daily' || journal.session.done) return;
     tickDaily();

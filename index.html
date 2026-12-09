@@ -22,7 +22,7 @@ try{
 </script>
 
 <!-- ?v= 는 캐시 무효화용. CSS/JS 고칠 때 숫자만 올리면 새로고침에서 확실히 반영된다 -->
-<link rel="stylesheet" href="assets/style.css?v=78">
+<link rel="stylesheet" href="assets/style.css?v=79">
 
 <!-- 데이터: 없는 파일은 조용히 무시된다 (fetch 없음, script 태그만).
      여기 있는 건 시작 화면이 쓰는 것뿐이다 — 개수표와 かな(3KB).
@@ -120,7 +120,12 @@ try{
         <p id="answerFeedback" role="status" hidden></p>
         <div id="dailyAnswer" hidden><h2 id="dailyMeaning"></h2><p id="dailyHanja"></p>
           <div class="memory-notes" id="dailyMemory" aria-label="글자별 기억 단서" hidden></div>
-          <section id="dailyExample" aria-labelledby="dailyExampleTitle"><h3 id="dailyExampleTitle">예문</h3><p id="dailyExJ" lang="ja"></p><small id="dailyExK" lang="ja"></small><small id="dailyExH"></small><p id="dailyExKo"></p></section>
+          <section id="dailyExample" aria-labelledby="dailyExampleTitle">
+            <div class="daily-example-head"><h3 id="dailyExampleTitle">예문</h3>
+              <button type="button" id="dailyExAudio" class="sound-cue" aria-label="예문 듣기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l4-4v14l-4-4H4zM14 9a5 5 0 0 1 0 6M17 6a9 9 0 0 1 0 12"/></svg>듣기</button>
+            </div>
+            <p id="dailyExJ" lang="ja"></p><small id="dailyExK" lang="ja"></small><small id="dailyExH"></small><p id="dailyExKo"></p>
+          </section>
         </div>
         <div id="dailyResult" hidden><p id="dailyMilestone" hidden></p><dl id="dailyNumbers"><div><dt>첫 시도 정답</dt><dd id="dailyOK"></dd></div><div><dt>첫 시도 오답</dt><dd id="dailyAgain"></dd></div></dl><p id="dailyReview" hidden></p><p id="dailyNext"></p><ul id="dailyMissList" hidden></ul></div>
       </div>
@@ -616,6 +621,6 @@ try{
 </div>
 
 <script src="assets/meaning.js?v=1"></script>
-<script src="assets/app.js?v=75"></script>
+<script src="assets/app.js?v=76"></script>
 </body>
 </html>
