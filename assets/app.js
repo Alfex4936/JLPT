@@ -1129,6 +1129,7 @@
   $('deckContinue').onclick = function () { go(1); if (!$('deckReview').hidden) $('deckAnswer').focus(); };
   function paint() {
     paintDeckReview();
+    if ($('dailySoundDialog').open && (screen !== 'daily' || journal.session.done)) $('dailySoundDialog').close();
     document.documentElement.dataset.screen = screen;
     document.documentElement.dataset.mode = S.set;
     $('daily').hidden = screen !== 'daily';
@@ -1980,6 +1981,7 @@
 
   /* ---------------- 키보드 ---------------- */
   document.addEventListener('keydown', function (e) {
+    if ($('dailySoundDialog').open) return;
     var t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) {
       if (e.key === 'Escape') { if (panel.dataset.open === '1') openPanel(false); else t.blur(); }
@@ -2089,6 +2091,7 @@
   var drawTts = sw('swTts', 'tts', function () { syncMute(); drawVol(); paintChrome(); });
   function syncMute() {
     var muted = !S.tts;
+    $('dailyAudio').disabled = $('dailySoundPreview').disabled = muted;
     $('icMute').setAttribute('d', muted ? ICON_MUTED : ICON_SOUND);
     $('btnMute').setAttribute('aria-pressed', muted ? 'true' : 'false');
     $('btnMute').setAttribute('aria-label', muted ? '음소거 해제' : '음소거');
@@ -2100,19 +2103,20 @@
      S.vol 에는 0 을 넣지 않는다 — 음소거를 풀 때 돌아갈 값이 남아야 한다. */
   function setVol(v) {
     if (v <= 0) { if (S.tts) { S.tts = false; stopSpeak(); } }
-    else { S.vol = v; S.tts = true; }
+    else { S.vol = v; S.tts = true; each(clips, function (a) { a.volume = v; }); }
     save(); drawTts(); syncMute(); drawVol(); paintChrome();
   }
   function drawVol() {
     var shown = S.tts ? S.vol : 0;
     var pct = Math.round(shown * 100);
-    each([['rVol', 'vVol'], ['rVolDock', 'vVolDock']], function (p) {
+    each([['rVol', 'vVol'], ['rVolDock', 'vVolDock'], ['rVolDaily', 'vVolDaily']], function (p) {
       var el = $(p[0]); if (!el) return;
       if (document.activeElement !== el) el.value = String(pct);
       $(p[1]).textContent = pct + '%';
+      el.setAttribute('aria-valuetext', pct + '%');
     });
   }
-  each(['rVol', 'rVolDock'], function (id) {
+  each(['rVol', 'rVolDock', 'rVolDaily'], function (id) {
     var el = $(id); if (!el) return;
     el.oninput = function () { setVol(Number(el.value) / 100); };
   });
@@ -2531,13 +2535,14 @@
   function drawRate() {
     var pct = String(Math.round(S.rate * 100));
     var txt = S.rate.toFixed(2) + '배';
-    each([['rRate', 'vRate'], ['rRateDock', 'vRateDock']], function (p) {
+    each([['rRate', 'vRate'], ['rRateDock', 'vRateDock'], ['rRateDaily', 'vRateDaily']], function (p) {
       var el = $(p[0]); if (!el) return;
       if (document.activeElement !== el) el.value = pct;    // 타자/드래그 중이면 건드리지 않는다
       $(p[1]).textContent = txt;
+      el.setAttribute('aria-valuetext', txt);
     });
   }
-  each(['rRate', 'rRateDock'], function (id) {
+  each(['rRate', 'rRateDock', 'rRateDaily'], function (id) {
     var el = $(id); if (!el) return;
     el.oninput = function () { setRate(Number(el.value) / 100); };
   });
@@ -2745,7 +2750,7 @@
     $('dailyClock').textContent = (Date.now() - lastInteraction > 45000 ? '쉬는 중 · ' : '남은 시간 ') + Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2);
   }
   function resumeDaily() {
-    if (screen !== 'daily' || document.hidden || journal.session.done || lessonTimer) return;
+    if (screen !== 'daily' || document.hidden || journal.session.done || lessonTimer || $('dailySoundDialog').open) return;
     lastInteraction = lastTick = Date.now(); lessonTimer = setInterval(tickDaily, 1000); tickDaily();
   }
   document.addEventListener('visibilitychange', function () {
@@ -2915,7 +2920,20 @@
   $('meaningForm').onsubmit = function (e) { e.preventDefault(); if (!composingMeaning && !this.hidden) respondDaily(false); };
   $('dailyNextBtn').onclick = function () { respondDaily(false); };
   $('dailyMiss').onclick = function () { respondDaily(true); };
-  $('dailyAudio').onclick = function () { advanceClock(); lastInteraction = Date.now(); var s = journal.session; sayWord(lessonWords[s.steps[s.index].id].k); };
+  function playDailyWord() {
+    var s = journal.session;
+    if (s && !s.done) sayWord(lessonWords[s.steps[s.index].id].k);
+  }
+  $('dailyAudio').onclick = function () { advanceClock(); lastInteraction = Date.now(); playDailyWord(); };
+  $('dailySoundSettings').onclick = function () {
+    if (syncJournal() || screen !== 'daily' || journal.session.done) return;
+    tickDaily();
+    if (screen !== 'daily' || journal.session.done) return;
+    pauseDaily(); $('dailySoundDialog').showModal();
+  };
+  $('dailySoundPreview').onclick = playDailyWord;
+  $('dailySoundClose').onclick = function () { $('dailySoundDialog').close(); };
+  $('dailySoundDialog').onclose = resumeDaily;
 
 
 
