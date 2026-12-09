@@ -22,7 +22,7 @@ try{
 </script>
 
 <!-- ?v= 는 캐시 무효화용. CSS/JS 고칠 때 숫자만 올리면 새로고침에서 확실히 반영된다 -->
-<link rel="stylesheet" href="assets/style.css?v=80">
+<link rel="stylesheet" href="assets/style.css?v=81">
 
 <!-- 데이터: 없는 파일은 조용히 무시된다 (fetch 없음, script 태그만).
      여기 있는 건 시작 화면이 쓰는 것뿐이다 — 개수표와 かな(3KB).
@@ -111,7 +111,7 @@ try{
       <div class="lesson-body">
         <h1 id="dailyPrompt" tabindex="-1"></h1>
         <div id="dailyTerm"><span id="dailyReading" lang="ja"></span><strong id="dailyWord" lang="ja"></strong>
-          <div class="sounds"><span id="dailyHangul"></span><button type="button" id="dailyAudio" aria-label="단어 발음 듣기">발음 듣기</button><button type="button" id="dailySoundSettings" aria-haspopup="dialog" aria-controls="dailySoundDialog">음량 · 속도</button></div>
+          <div class="sounds"><span id="dailyHangul"></span><button type="button" id="dailyAudio" aria-label="단어 발음 듣기"><span>발음 듣기</span></button><button type="button" id="dailySoundSettings" aria-haspopup="dialog" aria-controls="dailySoundDialog">음량 · 속도</button></div>
         </div>
         <form id="meaningForm" hidden autocomplete="off">
           <label for="meaningInput"><span id="dailyAck" role="status"></span>한국어 뜻 한 가지</label>
@@ -141,7 +141,7 @@ try{
       <input type="range" id="rVolDaily" min="0" max="100" step="5">
       <label for="rRateDaily">재생 속도 <output id="vRateDaily" for="rRateDaily"></output></label>
       <input type="range" id="rRateDaily" min="50" max="150" step="5">
-      <button type="button" class="btn" id="dailySoundPreview">이 단어 들어보기</button>
+      <button type="button" class="btn" id="dailySoundPreview"><span>이 단어 들어보기</span></button>
     </dialog>
 
     <article class="card" id="card">
@@ -288,7 +288,7 @@ try{
           </button>
         </div>
         <button class="btn btn-quiet" id="btnSpeak" type="button" title="발음 듣기 (V)" aria-label="발음 듣기">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h2v4H4zm3.5-3h2v10h-2zM11 3h2v18h-2zm3.5 4h2v10h-2zM18 10h2v4h-2z"/></svg>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h2v4H4zm3.5-3h2v10h-2zM11 3h2v18h-2zm3.5 4h2v10h-2zM18 10h2v4h-2z"/><rect class="cue-stop" x="5" y="5" width="14" height="14" rx="2"/></svg>
           <span class="lbl">발음</span></button>
       </div>
 
@@ -621,6 +621,6 @@ try{
 </div>
 
 <script src="assets/meaning.js?v=1"></script>
-<script src="assets/app.js?v=77"></script>
+<script src="assets/app.js?v=78"></script>
 </body>
 </html>
