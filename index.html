@@ -22,7 +22,7 @@ try{
 </script>
 
 <!-- ?v= 는 캐시 무효화용. CSS/JS 고칠 때 숫자만 올리면 새로고침에서 확실히 반영된다 -->
-<link rel="stylesheet" href="assets/style.css?v=79">
+<link rel="stylesheet" href="assets/style.css?v=80">
 
 <!-- 데이터: 없는 파일은 조용히 무시된다 (fetch 없음, script 태그만).
      여기 있는 건 시작 화면이 쓰는 것뿐이다 — 개수표와 かな(3KB).
@@ -122,7 +122,7 @@ try{
           <div class="memory-notes" id="dailyMemory" aria-label="글자별 기억 단서" hidden></div>
           <section id="dailyExample" aria-labelledby="dailyExampleTitle">
             <div class="daily-example-head"><h3 id="dailyExampleTitle">예문</h3>
-              <button type="button" id="dailyExAudio" class="sound-cue" aria-label="예문 듣기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l4-4v14l-4-4H4zM14 9a5 5 0 0 1 0 6M17 6a9 9 0 0 1 0 12"/></svg>듣기</button>
+              <button type="button" id="dailyExAudio" class="sound-cue" aria-label="예문 듣기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l4-4v14l-4-4H4zM14 9a5 5 0 0 1 0 6M17 6a9 9 0 0 1 0 12"/><rect class="cue-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span>듣기</span></button>
             </div>
             <p id="dailyExJ" lang="ja"></p><small id="dailyExK" lang="ja"></small><small id="dailyExH"></small><p id="dailyExKo"></p>
           </section>
@@ -185,7 +185,7 @@ try{
 
       <div class="ex" id="cEx" title="클릭하면 예문 발음">
         <div class="ex-lead"><p class="ex-j" id="cExJ" lang="ja"></p>
-          <button id="btnExAudio" class="sound-cue" type="button" aria-label="예문 발음 듣기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l4-4v14l-4-4H4z"/><path class="wave-near" d="M14 9a5 5 0 0 1 0 6"/><path class="wave-far" d="M17 6a9 9 0 0 1 0 12"/></svg></button></div>
+          <button id="btnExAudio" class="sound-cue" type="button" aria-label="예문 듣기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l4-4v14l-4-4H4z"/><path class="wave-near" d="M14 9a5 5 0 0 1 0 6"/><path class="wave-far" d="M17 6a9 9 0 0 1 0 12"/><rect class="cue-stop" x="6" y="6" width="12" height="12" rx="2"/></svg></button></div>
         <p class="ex-o" id="cExO"></p>
         <div class="pron" id="cPron">
           <p class="ex-k" id="cExK"></p>
@@ -621,6 +621,6 @@ try{
 </div>
 
 <script src="assets/meaning.js?v=1"></script>
-<script src="assets/app.js?v=76"></script>
+<script src="assets/app.js?v=77"></script>
 </body>
 </html>

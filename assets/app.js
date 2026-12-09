@@ -1128,6 +1128,8 @@
   $('deckSkip').onclick = function () { answerDeck(true); };
   $('deckContinue').onclick = function () { go(1); if (!$('deckReview').hidden) $('deckAnswer').focus(); };
   function paint() {
+    if (examplePlayback && examplePlayback.button === $('btnExAudio') &&
+        (screen !== 'study' || current() !== examplePlayback.word || !S.showEx)) stopSpeak();
     paintDeckReview();
     if ($('dailySoundDialog').open && (screen !== 'daily' || journal.session.done)) $('dailySoundDialog').close();
     document.documentElement.dataset.screen = screen;
@@ -1510,6 +1512,7 @@
     if (screen !== 'study' || !deck.length) return;
     if (S.set === 'kana') { if (delta > 0) drillSkip(); return; }   // かな 는 답을 쳐서 넘긴다
     if (S.set === 'reading') { readMove(delta); return; }
+    if (examplePlayback) stopSpeak();
     var direction = delta;
     if (typedDeck() && freeResponse) {
       freeResponse = null;
@@ -1672,13 +1675,25 @@
   /* 발화를 큐에 몰아넣으면 단어와 예문이 숨도 안 쉬고 붙어 나와 어디서 예문이 시작되는지 모른다.
      Web Speech 에는 쉼 API 가 없어서 onend 뒤에 타이머로 끊는다.
      seq: 카드가 바뀌면 대기 중인 다음 발화를 버린다 (SS.cancel 만으로는 타이머가 남는다). */
-  var speakSeq = 0, gapT = 0;
+  var speakSeq = 0, gapT = 0, examplePlayback = null;
+  function updateExample(seq, state) {
+    if (!examplePlayback || examplePlayback.seq !== seq || speakSeq !== seq) return;
+    var button = examplePlayback.button, label = button.querySelector('span');
+    var action = state === 'playing' ? '예문 재생 정지' : state === 'loading' ? '예문 재생 취소' : '예문 듣기';
+    if (state === 'idle') {
+      button.removeAttribute('data-playback');
+      examplePlayback = null;
+    } else button.dataset.playback = state;
+    button.setAttribute('aria-label', action); button.title = action;
+    if (label) label.textContent = state === 'playing' ? '재생 중 · 정지' : state === 'loading' ? '준비 중 · 취소' : '듣기';
+  }
   // 대기 중인 다음 발화만 버린다. 카드가 넘어갔는데 이전 카드 예문이 뒤늦게 나오면 안 된다.
   function dropPending() {
     speakSeq++;
     if (gapT) { clearTimeout(gapT); gapT = 0; }
   }
   function stopSpeak() {
+    updateExample(speakSeq, 'idle');
     dropPending();
     for (var i = 0; i < clips.length; i++) { try { clips[i].pause(); } catch (e) {} }
     clips.length = 0;
@@ -1688,11 +1703,13 @@
   function speakChain(items, seq) {
     if (!items.length || seq !== speakSeq) return;
     var u = utter(items[0]);
+    u.addEventListener('start', function () { updateExample(seq, 'playing'); });
     u.onend = u.onerror = function () {
-      if (seq !== speakSeq || items.length < 2) return;
+      if (seq !== speakSeq) return;
+      if (items.length < 2) { updateExample(seq, 'idle'); return; }
       gapT = setTimeout(function () { gapT = 0; speakChain(items.slice(1), seq); }, S.ttsGap);
     };
-    try { SS.speak(u); } catch (e) {}
+    try { SS.speak(u); } catch (e) { updateExample(seq, 'idle'); }
   }
   /* ---------------- かな 번들 음원 ----------------
      Gemini TTS 로 미리 뜬 131음이 assets/audio/ 에 있다. 기기 TTS 보다 나은 이유가 두 가지다:
@@ -1746,13 +1763,16 @@
       if (handled) return;
       handled = true;
       drop();
-      if (seq !== speakSeq || (error && error.name === 'AbortError')) return;
-      if (SS && voices.length) speakChain([text], seq);
-      else toast('발음을 재생하지 못했어요. 발음 버튼을 다시 눌러 주세요.');
+      if (seq !== speakSeq) return;
+      if (error && error.name === 'AbortError') { updateExample(seq, 'idle'); return; }
+      if (SS && voices.length) { updateExample(seq, 'loading'); speakChain([text], seq); }
+      else { updateExample(seq, 'idle'); toast('발음을 재생하지 못했어요. 발음 버튼을 다시 눌러 주세요.'); }
     }
     a.onerror = failed;
-    a.onplaying = sayState;
-    a.onended = drop;
+    a.onplaying = function () { sayState(); updateExample(seq, 'playing'); };
+    a.onwaiting = function () { if (!handled) updateExample(seq, 'loading'); };
+    a.onpause = function () { if (!handled && a.paused) updateExample(seq, 'idle'); };
+    a.onended = function () { drop(); updateExample(seq, 'idle'); };
     /* 거부를 삼키면 안 된다. 자동재생이 막히거나 기기가 무음이면 소리도 표시도 없어서
        앱이 고장난 것과 구별되지 않았다. 거부는 기기 TTS 로 넘기고, 그것도 없으면 말해 준다. */
     try {
@@ -1795,6 +1815,7 @@
       gapT = setTimeout(function () { gapT = 0; sayChain(rest, seq); }, S.ttsGap);
     };
     var viaTts = function () {
+      if (seq !== speakSeq) return;
       if (!SS || !voices.length) { next(); return; }
       var u = utter(it.t);
       u.onend = u.onerror = next;
@@ -1842,12 +1863,17 @@
     sayChain(q, speakSeq);
   }
   // 예문만 읽기. ek(かな)를 먼저 쓴다 — 한자 표기는 음성이 읽기를 틀릴 수 있다.
-  function speakEx(w) {
+  function toggleExample(w, button) {
     if (!S.tts || !w || !(w.ek || w.e)) return;
+    var stopping = examplePlayback && examplePlayback.button === button;
     stopSpeak();
+    if (stopping) return;
+    examplePlayback = { seq: speakSeq, word: w, button: button };
+    updateExample(speakSeq, 'loading');
     var text = w.ek || w.e, url = exClip(w);
     if (url) playClip(url, text);
     else if (SS && voices.length) speakChain([text], speakSeq);
+    else updateExample(speakSeq, 'idle');
   }
 
   /* ---------------- 화면 절전 방지 ---------------- */
@@ -1913,10 +1939,10 @@
   $('btnSpeak').onclick = speak;
   cWord.onclick = speak;
   // 예문 블록 클릭 = 예문 읽기. 드래그로 문장을 선택하는 중이면 읽지 않는다.
-  cEx.onclick = function () {
+  cEx.onclick = function (e) {
     var sel = window.getSelection && window.getSelection();
-    if (sel && !sel.isCollapsed) return;
-    speakEx(current());
+    if (sel && !sel.isCollapsed && !e.target.closest('button')) return;
+    toggleExample(current(), $('btnExAudio'));
   };
   $('btnMask').onclick = reveal;
   $('btnFs').onclick = toggleFs;
@@ -2089,10 +2115,10 @@
   sw('swHide', 'hide', function () { revealed = !S.hide; drawMask(); });
   /* 음소거: 설정의 '발음 사용' 스위치와 같은 값(S.tts)을 공유한다.
      상태를 둘로 나누면 서로 어긋나므로 조작 경로만 둘로 둔다. */
-  var drawTts = sw('swTts', 'tts', function () { syncMute(); drawVol(); paintChrome(); });
+  var drawTts = sw('swTts', 'tts', function () { if (!S.tts) stopSpeak(); syncMute(); drawVol(); paintChrome(); });
   function syncMute() {
     var muted = !S.tts;
-    $('dailyAudio').disabled = $('dailyExAudio').disabled = $('dailySoundPreview').disabled = muted;
+    $('btnExAudio').disabled = $('dailyAudio').disabled = $('dailyExAudio').disabled = $('dailySoundPreview').disabled = muted;
     $('icMute').setAttribute('d', muted ? ICON_MUTED : ICON_SOUND);
     $('btnMute').setAttribute('aria-pressed', muted ? 'true' : 'false');
     $('btnMute').setAttribute('aria-label', muted ? '음소거 해제' : '음소거');
@@ -2930,7 +2956,7 @@
     var s = journal.session;
     if (!s || s.done) return;
     advanceClock(); lastInteraction = Date.now();
-    speakEx(lessonWords[s.steps[s.index].id]);
+    toggleExample(lessonWords[s.steps[s.index].id], $('dailyExAudio'));
   };
   $('dailySoundSettings').onclick = function () {
     if (syncJournal() || screen !== 'daily' || journal.session.done) return;

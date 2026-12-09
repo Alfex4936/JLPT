@@ -1426,6 +1426,9 @@ progress::-moz-progress-bar {background:var(--accent)}
 #dailyExampleTitle {margin:0;font-size:.8rem;font-weight:650;color:var(--fg-2)}
 #dailyExAudio {display:inline-flex;align-items:center;gap:4px;width:auto;min-height:36px;padding-inline:9px;border-radius:8px;color:var(--accent);font:inherit;font-size:.82rem}
 #dailyExAudio:disabled {opacity:.5;cursor:default}
+.sound-cue .cue-stop,.sound-cue[data-playback] path {display:none}
+.sound-cue[data-playback] .cue-stop {display:block;fill:currentColor;stroke:none}
+.sound-cue[data-playback] {color:var(--accent);background:var(--accent-sunk)}
 @media (hover:hover) {#dailyExAudio:hover:enabled {background:var(--accent-sunk)}}
 @media (pointer:coarse) {#dailyExAudio {min-height:44px}}
 #dailyExample #dailyExJ {margin:0 0 3px;font-size:1.22rem;line-height:1.55}
