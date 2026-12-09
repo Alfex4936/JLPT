@@ -65,7 +65,7 @@ try{
           <div class="cover-copy">
             <span class="volume" id="courseLevel">JLPT N5</span>
             <h2>하루 10분<br>단어 연습</h2>
-            <p id="coursePlan">새 단어 5개부터 시작해요.</p>
+            <p id="coursePlan">새 단어는 뜻부터 확인해요.</p>
             <button class="start" id="dailyStart" type="button">오늘 학습 시작</button>
           </div>
           <figure class="print"><img src="assets/kanagawa.webp" alt="호쿠사이의 가나가와 앞바다의 큰 파도"><figcaption>葛飾北斎 <span>가나가와 앞바다의 큰 파도</span></figcaption></figure>
@@ -114,7 +114,7 @@ try{
           <div class="sounds"><span id="dailyHangul"></span><button type="button" id="dailyAudio" aria-label="단어 발음 듣기">발음 듣기</button></div>
         </div>
         <form id="meaningForm" hidden autocomplete="off">
-          <label for="meaningInput">한국어 뜻 한 가지</label>
+          <label for="meaningInput"><span id="dailyAck" role="status"></span>한국어 뜻 한 가지</label>
           <div class="answer-field"><input id="meaningInput" type="text" maxlength="100" enterkeyhint="done" placeholder="뜻 입력" required><button class="start" type="submit">채점</button></div>
         </form>
         <p id="answerFeedback" role="status" hidden></p>
@@ -568,7 +568,7 @@ try{
 <div class="overlay" id="help" data-open="0" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <div class="sheet">
     <header class="help-head"><h2 id="helpTitle">학습 도움말</h2><button class="btn" id="btnHelpClose" type="button">닫기</button></header>
-    <details name="help-section" data-help="daily" open><summary>오늘의 학습</summary><p class="hint">복습할 때 한국어 뜻 한 가지를 입력하고 Enter로 채점하세요. H로 학습장에 돌아가도 이어서 할 수 있습니다.</p></details><details name="help-section" data-help="study"><summary>단어·한자 연습</summary>
+    <details name="help-section" data-help="daily" open><summary>오늘의 학습</summary><p class="hint">한국어 뜻 한 가지를 입력하세요. 맞히면 바로 다음 단어로 넘어가고, 모르면 뜻과 예문을 읽은 뒤 다시 풀어요. H로 학습장에 돌아가도 이어서 할 수 있습니다.</p></details><details name="help-section" data-help="study"><summary>단어·한자 연습</summary>
     <div class="keys">
       <div><kbd>Space</kbd> 재생 / 일시정지</div>
       <div><kbd>←</kbd> 이전 단어</div>
@@ -607,6 +607,6 @@ try{
 </div>
 
 <script src="assets/meaning.js?v=1"></script>
-<script src="assets/app.js?v=73"></script>
+<script src="assets/app.js?v=74"></script>
 </body>
 </html>

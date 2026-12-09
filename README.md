@@ -1,12 +1,12 @@
 # 낱말 · 매일 10분 일본어
 
-**오늘 학습 시작**을 누르면 N5 단어를 하루 최대 10분 동안 연습한다. 복습할 단어부터 풀고 새 단어를 최대 5개 읽는다. 뜻을 가린 카드에서 한국어 뜻을 입력하면 채점하고 뜻과 예문을 보여 준다. 띄어쓰기, 대표 동의어와 활용형을 인정한다. 예를 들어 毎朝에는 ‘아침마다’도 맞는다. 틀린 단어는 그날 한 번 더 나온다.
+**오늘 학습 시작**을 누르면 N5 단어를 하루 최대 10분 동안 연습한다. 새 단어도 먼저 한국어 뜻을 입력한다. 맞히면 바로 다음 문제로 넘어간다. 모르겠어요를 누르거나 틀리면 뜻·예문·암기 단서를 보고 다시 풀 수 있다. 띄어쓰기, 대표 동의어와 활용형을 인정한다. 예를 들어 毎朝에는 ‘아침마다’도 맞는다.
 
 다음 날에는 복습 기한이 된 단어가 먼저 나온다. 한 급수의 모든 단어를 두 번째 복습 상자까지 올리면 다음 급수로 진행한다. 이전 급수도 복습 목록에 남는다. 진행 상황은 같은 브라우저에 저장된다.
 
-회상과 분산 학습은 외국어 어휘 실험에서 장기 기억에 도움이 됐다. 하루 10분과 새 단어 5개는 이 학습장을 부담 없이 시작하기 위해 선택한 운영값이다. [인출 연습 연구](https://learninglab.psych.purdue.edu/downloads/2008/2008_Karpicke_Roediger_Science.pdf) · [제2언어 어휘 학습 연구 검토](https://www.cambridge.org/core/journals/studies-in-second-language-acquisition/article/review-of-laboratory-studies-of-adult-second-language-vocabulary-training/18F0A5D1FFC829CE05931B2EEE83124A)
+회상과 분산 학습은 외국어 어휘 실험에서 장기 기억에 도움이 됐다. 하루 10분은 이 학습장의 시간 예산이다. 실제 분량은 답을 입력하고 예문을 읽는 속도에 따라 달라진다. [인출 연습 연구](https://learninglab.psych.purdue.edu/downloads/2008/2008_Karpicke_Roediger_Science.pdf) · [제2언어 어휘 학습 연구 검토](https://www.cambridge.org/core/journals/studies-in-second-language-acquisition/article/review-of-laboratory-studies-of-adult-second-language-vocabulary-training/18F0A5D1FFC829CE05931B2EEE83124A)
 
-새 단어에서 한자별 **암기 단서**를 열면 훈음과 관련 단어를 볼 수 있다. 일부 글자는 모양에 맞춘 장면을 제공한다. 나머지는 예시 낱말로 자신만의 장면을 만들 수 있다. 복습 중에는 답을 입력한 뒤 단서가 열린다.
+정답을 확인하는 화면에서 한자별 **암기 단서**를 열면 훈음과 관련 단어를 볼 수 있다. 일부 글자는 모양에 맞춘 장면을 제공한다. 나머지는 예시 낱말로 자신만의 장면을 만들 수 있다. 복습 중에는 답을 입력한 뒤 단서가 열린다.
 
 ## 자유 연습
 
