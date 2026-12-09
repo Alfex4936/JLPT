@@ -22,7 +22,7 @@ try{
 </script>
 
 <!-- ?v= 는 캐시 무효화용. CSS/JS 고칠 때 숫자만 올리면 새로고침에서 확실히 반영된다 -->
-<link rel="stylesheet" href="assets/style.css?v=75">
+<link rel="stylesheet" href="assets/style.css?v=76">
 
 <!-- 데이터: 없는 파일은 조용히 무시된다 (fetch 없음, script 태그만).
      여기 있는 건 시작 화면이 쓰는 것뿐이다 — 개수표와 かな(3KB).
@@ -115,7 +115,7 @@ try{
         </div>
         <form id="meaningForm" hidden autocomplete="off">
           <label for="meaningInput">한국어 뜻 한 가지</label>
-          <div class="answer-field"><input id="meaningInput" type="text" maxlength="100" enterkeyhint="done" placeholder="기억나는 뜻을 입력하세요" required><button class="start" type="submit">채점</button></div>
+          <div class="answer-field"><input id="meaningInput" type="text" maxlength="100" enterkeyhint="done" placeholder="뜻 입력" required><button class="start" type="submit">채점</button></div>
         </form>
         <p id="answerFeedback" role="status" hidden></p>
         <div id="dailyAnswer" hidden><h2 id="dailyMeaning"></h2><p id="dailyHanja"></p>

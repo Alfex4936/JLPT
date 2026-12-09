@@ -1522,6 +1522,7 @@ progress::-moz-progress-bar {background:var(--accent)}
     display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:4px 12px
   }
   .lesson:has(#meaningForm:not([hidden])) .lesson-body {padding:4px 0}
+  .lesson:has(#meaningForm:not([hidden])) .lesson-actions {padding-top:6px}
   .lesson:has(#meaningForm:not([hidden])) #dailyPrompt {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .lesson:has(#meaningForm:not([hidden])) :is(#dailyTerm,#meaningForm) {margin:0;min-width:0}
   .lesson:has(#meaningForm:not([hidden])) #dailyWord,
@@ -1550,6 +1551,11 @@ progress::-moz-progress-bar {background:var(--accent)}
   #card[data-question="1"] #deckSkip {grid-column:2;grid-row:1;margin:0;padding:3px 7px}
   #card[data-question="1"] #cWord {font-size:clamp(22px,4vw,28px)}
   :root:is([data-mode="words"],[data-mode="kanji"]) #card[data-question="1"] {padding-block:0}
+}
+
+@media (min-width:700px) and (max-width:1100px) and (max-height:250px) {
+  .lesson:has(#meaningForm:not([hidden])) {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
+  .lesson:has(#meaningForm:not([hidden])) .lesson-actions {align-self:end;padding:0 0 4px}
 }
 
 /* 한 문장 모드에서 긴 본문은 따로 스크롤하고 다음 문장과 조작부는 제자리에 둔다. */
