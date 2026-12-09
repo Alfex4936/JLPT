@@ -2625,17 +2625,22 @@
     }
   });
   function levelStats(lv) {
-    var total = courseSizes[lv] || 0, known = 0, seen = 0, due = 0;
+    var total = courseSizes[lv] || 0, known = 0, seen = 0, due = 0, early = 0;
     Object.keys(SRS).forEach(function (id) {
       if (!/^[1-5]-\d+$/.test(id)) return;
       var level = Number(id.charAt(0)), r = SRS[id];
       if (level === lv) { seen++; if (r.reviewed || r.b >= 2) known++; }
-      if (level >= lv && dueToday(r)) due++;
+      if (level >= lv && dueToday(r)) {
+        due++;
+        if (r.b < 2) early++;
+      }
     });
-    return { total: total, known: known, seen: seen, due: due };
+    return { total: total, known: known, seen: seen, due: due, early: early };
   }
   function dueToday(r) {
-    return r.b === 0 ? r.d <= Date.now() : dayKey(new Date(r.d)) <= todayKey();
+    // 자정 직전의 오답도 날짜가 바뀌면 새 일일 세션에서 복습할 수 있다.
+    if (r.b === 0) return r.d <= Date.now() || dayKey(new Date(r.d - BOX_MS[0])) < todayKey();
+    return dayKey(new Date(r.d)) <= todayKey();
   }
   function courseLevel() {
     var lv = journal.level || 5;
@@ -2647,13 +2652,16 @@
     if (journal.level !== lv) { journal.level = lv; saveJournal(); }
     return lv;
   }
-  function newCount(stats) {
-    return Math.max(0, Math.min(5, Math.max(1, 12 - stats.due), stats.total - stats.seen));
+  function newCount(unseen, due, early) {
+    // 오답과 첫 복습이 많으면 한 자리만, 익숙한 단어가 밀렸으면 두 자리를 남긴다.
+    return Math.max(0, Math.min(unseen, 5, Math.max(early <= 10 ? 2 : 1, 12 - due)));
   }
+  var homeDayTimer;
   function dailyHome() {
     var lv = courseLevel(), stats = levelStats(lv), now = new Date(), day = todayKey();
     var session = journal.session, currentDay = session && session.day === day;
-    $('courseLevel').textContent = 'JLPT N' + lv;
+    var fresh = newCount(stats.total - stats.seen, stats.due, stats.early);
+    $('courseLevel').textContent = 'JLPT N' + (currentDay ? session.level : lv);
     $('recordLevel').textContent = 'N' + lv;
     $('studyDate').textContent = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
     $('levelCount').textContent = stats.known + ' / ' + stats.total + '개';
@@ -2662,8 +2670,11 @@
     $('levelRule').textContent = lv > 1 ? '복습에서 다시 맞힌 단어 · 다음 N' + (lv - 1) : '복습에서 다시 맞힌 단어';
     $('coursePlan').textContent = currentDay
       ? (session.done ? '오늘의 연습 기록이 준비됐어요.' : '남은 순서부터 이어서 연습해요.')
-      : '복습 ' + Math.min(stats.seen < stats.total ? 11 : 12, stats.due) + '개 · 새 단어 ' + newCount(stats) + '개';
-    $('dailyStart').textContent = currentDay ? (session.done ? '오늘 기록 보기' : '이어서 학습') : '오늘 학습 시작';
+      : '복습 ' + Math.min(12 - fresh, stats.due) + '개 · 새 단어 ' + fresh + '개';
+    if (currentDay && session.done && lv < session.level) {
+      $('coursePlan').textContent = 'N' + session.level + ' 복습 목표를 달성했어요. 내일부터 N' + lv + ' 학습을 시작해요.';
+    }
+    $('dailyStart').textContent = currentDay ? (session.done ? '오늘 N' + session.level + ' 기록 보기' : '이어서 학습') : '오늘 학습 시작';
     var week = $('studyWeek'), days = 0;
     week.textContent = '';
     for (var i = 6; i >= 0; i--) {
@@ -2678,6 +2689,10 @@
       if (practiced) days++;
     }
     $('weekCount').textContent = days + '일 학습';
+    clearTimeout(homeDayTimer);
+    var midnight = new Date(now);
+    midnight.setHours(24, 0, 0, 0);
+    homeDayTimer = setTimeout(function () { if (screen === 'home') dailyHome(); }, midnight - now);
   }
   function makeLesson(lv) {
     var due = [], fresh = [];
@@ -2686,9 +2701,12 @@
       if (w.lv >= lv && r && dueToday(r)) due.push(id);
       else if (w.lv === lv && !r) fresh.push(id);
     });
-    due.sort(function (a, b) { return SRS[a].d - SRS[b].d; });
-    due = due.slice(0, fresh.length ? 11 : 12);
-    fresh = fresh.slice(0, Math.min(5, 12 - due.length));
+    var early = due.filter(function (id) { return SRS[id].b < 2; }).length;
+    fresh = fresh.slice(0, newCount(fresh.length, due.length, early));
+    due.sort(function (a, b) {
+      return Number(SRS[a].b >= 2) - Number(SRS[b].b >= 2) || SRS[a].d - SRS[b].d;
+    });
+    due = due.slice(0, 12 - fresh.length);
     var steps = [];
     function add(ids, phase) { ids.forEach(function (id) { steps.push({ id: id, phase: phase }); }); }
     add(due, 'review'); add(fresh, 'learn'); add(fresh, 'recall');
@@ -2759,6 +2777,16 @@
     else if (!$('answerFeedback').hidden) $('dailyNextBtn').focus();
     else $('dailyPrompt').focus();
   }
+  function dailyFeedback(s, step) {
+    if (step.phase === 'retry') return s.response.correct ? '다시 맞혔어요' : '다음 복습에서 다시 만나요';
+    if (s.response.correct) return '정답이에요';
+    for (var i = s.index + 1; i < s.steps.length; i++) {
+      if (s.steps[i].id !== step.id || s.steps[i].phase !== 'retry') continue;
+      var between = i - s.index - 1;
+      return between ? '다른 문제 ' + between + '개를 푼 뒤 다시 물어볼게요' : '다음 문제에서 다시 물어볼게요';
+    }
+    return '다음 복습에서 다시 만나요';
+  }
   function paintDaily() {
     var s = journal.session, step = s.steps[s.index], done = s.done;
     var isLearn = step && step.phase === 'learn', answer = isLearn || !!s.response;
@@ -2768,7 +2796,7 @@
     $('meaningForm').hidden = done || answer;
     $('dailyNextBtn').hidden = !done && !answer;
     $('answerFeedback').hidden = done || !s.response;
-    $('answerFeedback').textContent = s.response ? (s.response.correct ? '정답이에요' : s.response.text ? '다시 기억해 봐요' : '다음에 다시 물어볼게요') +
+    $('answerFeedback').textContent = !done && s.response ? dailyFeedback(s, step) +
       (s.response.text ? ' · 내 답: ' + s.response.text : '') : '';
     $('answerFeedback').dataset.correct = s.response && s.response.correct ? '1' : '0';
     $('meaningInput').value = s.draft || '';
@@ -2776,6 +2804,9 @@
       var ids = Object.keys(s.first), ok = ids.filter(function (id) { return s.first[id]; }).length;
       $('dailyPhase').textContent = '오늘의 기록'; $('dailyClock').textContent = 'N' + s.level;
       $('dailyPrompt').textContent = !s.steps.length ? '오늘은 복습을 쉬는 날' : s.index < s.steps.length ? '오늘의 10분이 끝났어요' : '오늘 분량을 마쳤어요';
+      var nextLevel = courseLevel();
+      $('dailyMilestone').hidden = nextLevel >= s.level;
+      if (nextLevel < s.level) $('dailyMilestone').textContent = 'N' + s.level + ' 복습 목표 달성 · 내일부터 N' + nextLevel + ' 학습을 시작해요.';
       $('dailyNumbers').hidden = !ids.length;
       $('dailyOK').textContent = ok + '개';
       $('dailyAgain').textContent = (ids.length - ok) + '개';
@@ -2792,13 +2823,21 @@
         var row = document.createElement('li'), term = document.createElement('b'), meaning = document.createElement('span');
         term.lang = 'ja'; makeRuby([[w.w, w.k === w.w ? null : w.k]], term);
         meaning.textContent = (w.ko || []).slice(0,2).join(' · ');
-        row.appendChild(term); row.appendChild(meaning); list.appendChild(row);
+        row.appendChild(term); row.appendChild(meaning);
+        if (s.retries && Object.prototype.hasOwnProperty.call(s.retries, id)) {
+          var status = document.createElement('small');
+          status.textContent = s.retries[id] ? '다시 맞힘' : '재시도 오답';
+          row.appendChild(status);
+        }
+        list.appendChild(row);
       });
-      $('dailyNext').textContent = misses.length ? '다음에 다시 볼 단어' : ids.length ? '복습할 때가 되면 오늘 익힌 단어를 다시 만나요.' : '예정된 복습일에 다시 만나요.';
+      $('dailyNext').textContent = misses.length ? '다음에 다시 볼 단어' : ids.length ? '복습할 때가 되면 오늘 익힌 단어를 다시 만나요.' : s.steps.length ? '오늘은 채점한 단어가 없어요. 다음 학습에서 다시 시작해요.' : '예정된 복습일에 다시 만나요.';
       $('dailyNextBtn').textContent = '학습장으로'; return;
     }
     var w = lessonWords[step.id];
-    $('dailyPhase').textContent = 'N' + w.lv + '  /  ' + (isLearn ? '새 단어' : step.phase === 'retry' ? '다시 떠올리기' : '기억 확인') + '   ' + (s.index + 1) + ' / ' + s.steps.length;
+    var phaseLabel = isLearn ? '새 단어' : step.phase === 'retry' ? '오답 재시도' : step.phase === 'review' ? '이전 단어 복습' : '새 단어 뜻 확인';
+    if (w.lv !== s.level) phaseLabel = 'N' + w.lv + ' ' + (step.phase === 'retry' ? '오답 재시도' : '복습');
+    $('dailyPhase').textContent = 'N' + s.level + '  /  ' + phaseLabel + '   ' + (s.index + 1) + ' / ' + s.steps.length;
     $('dailyPrompt').textContent = isLearn ? '소리 내어 읽어 보세요' : answer ? '정답을 확인하세요' : '한국어로 무슨 뜻일까요?';
     $('dailyReading').textContent = w.k; $('dailyWord').textContent = w.w;
     $('dailyHangul').textContent = pron((S.longVowel && w.hL) || w.h || '');
@@ -2809,7 +2848,7 @@
     $('dailyExample').hidden = !w.e;
     $('dailyExJ').textContent = w.e || ''; $('dailyExK').textContent = w.ek || '';
     $('dailyExH').textContent = pron((S.longVowel && w.ehL) || w.eh || ''); $('dailyExKo').textContent = w.eo || '';
-    $('dailyNextBtn').textContent = isLearn ? '읽었어요' : '다음 단어';
+    $('dailyNextBtn').textContent = isLearn ? '읽었어요' : s.index + 1 === s.steps.length ? '결과 보기' : '다음 단어';
   }
   function respondDaily(skip) {
     if (syncJournal()) return;
@@ -2825,7 +2864,12 @@
       if (!Object.prototype.hasOwnProperty.call(s.first, id)) {
         s.first[id] = correct;
         scheduleGrade(lessonWords[id], correct ? 2 : 0);
-        if (!correct) s.steps.splice(Math.min(s.index + 3, s.steps.length), 0, { id: id, phase: 'retry' });
+        if (!correct && s.index + 1 < s.steps.length) {
+          s.steps.splice(Math.min(s.index + 3, s.steps.length), 0, { id: id, phase: 'retry' });
+        }
+      } else if (step.phase === 'retry') {
+        if (!s.retries) s.retries = {};
+        s.retries[id] = correct;
       }
       if (!journal.days) journal.days = {};
       journal.days[s.day] = true;
