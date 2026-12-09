@@ -769,8 +769,13 @@
     if (artNodes[i]) return artNodes[i];
     var row = document.createElement('div'); row.className = 'art-row';
     var jp = document.createElement('button'); jp.type = 'button'; jp.className = 'art-jp'; jp.lang = 'ja';
-    var label = document.createElement('span'); label.className = 'line-label'; row.appendChild(label);
-    jp.title = '클릭하면 이 문장 발음';
+    var label = document.createElement('span'); label.className = 'line-label';
+    var name = i ? i + '번 문장' : '제목';
+    var listen = document.createElement('button');
+    listen.type = 'button'; listen.className = 'line-listen'; listen.setAttribute('aria-label', name + ' 듣기');
+    listen.innerHTML = '<span>듣기</span>';
+    var meta = document.createElement('div'); meta.className = 'art-line-meta';
+    meta.appendChild(label); meta.appendChild(listen); row.appendChild(meta);
     var eye = document.createElement('button');
     eye.type = 'button'; eye.className = 'eye';
     eye.setAttribute('aria-label', '이 문장 뜻 보기');
@@ -780,17 +785,12 @@
     head.appendChild(jp); head.appendChild(eye);
     row.appendChild(head); row.appendChild(ko);
     artBody.appendChild(row);
-    var n = { el: row, jp: jp, eye: eye, ko: ko, label: label, i: i };
+    var n = { el: row, jp: jp, eye: eye, ko: ko, label: label, listen: listen, name: name, i: i };
+    listen.onclick = function () { toggleReadingLine(i); };
     jp.onclick = function () {
       var sel = window.getSelection && window.getSelection();
       if (sel && !sel.isCollapsed) return;
-      var w = current(); if (!w || w.kind !== 'r') return;
-      if (S.readOne && i !== sentIdx) { stopSpeak(); sentIdx = i; paintTurn(1); return; }   // 미리보기 줄을 누르면 그리로
-      var s = i === 0 ? { k: w.tk } : w.s[i - 1];
-      if (!s || !s.k) return;
-      var rc = readClip(w, i);
-      if (rc) { stopSpeak(); playClip(rc, s.k); return; }
-      speakOne(s.k);
+      toggleReadingLine(i);
     };
     eye.onclick = function (e) {
       e.stopPropagation();
@@ -823,6 +823,17 @@
   }
 
   function artRows(w) { return [{ r: w.t, o: w.to }].concat(w.s); }
+
+  function toggleReadingLine(i) {
+    var w = current(); if (!w || w.kind !== 'r') return;
+    if (sentIdx !== i) {
+      var direction = i - sentIdx;
+      stopSpeak(); sentIdx = i;
+      if (S.readOne) paintTurn(direction);
+    }
+    var n = artNodes[i], text = i ? w.s[i - 1].k : w.tk;
+    toggleClip(w, n.listen, n.name, text, readClip(w, i));
+  }
 
   /* 읽기 이동: 한 문장씩 모드에서는 문장 단위로 움직이고, 끝에 닿으면 기사를 넘긴다.
      전체 보기 모드에서는 기사 단위로만 움직인다. */
@@ -911,7 +922,8 @@
       n.el.classList.toggle('is-next', S.readOne && rel === 1);
       if (!show) continue;
       n.label.textContent = i === 0 ? '제목' : (S.readOne && rel > 0 ? '다음 문장' : '문장') + '  ' + i + ' / ' + w.n;
-      n.jp.title = S.readOne && rel > 0 ? '이 문장으로 이동' : '이 문장 듣기';
+      n.jp.title = n.name + ' 듣기 / 정지';
+      n.listen.disabled = !S.tts;
       makeRuby(rows[i].r, n.jp);
       n.ko.textContent = rows[i].o || '';
       n.eye.hidden = !rows[i].o || (S.readOne && rel !== 0);
@@ -1128,7 +1140,7 @@
   $('deckSkip').onclick = function () { answerDeck(true); };
   $('deckContinue').onclick = function () { go(1); if (!$('deckReview').hidden) $('deckAnswer').focus(); };
   function paint() {
-    if (activePlayback && (activePlayback.button === $('btnExAudio') || activePlayback.button === $('btnSpeak')) &&
+    if (activePlayback && (activePlayback.word.kind === 'r' || activePlayback.button === $('btnExAudio') || activePlayback.button === $('btnSpeak')) &&
         (screen !== 'study' || current() !== activePlayback.word || (activePlayback.button === $('btnExAudio') && !S.showEx))) stopSpeak();
     paintDeckReview();
     if ($('dailySoundDialog').open && (screen !== 'daily' || journal.session.done)) $('dailySoundDialog').close();
@@ -1359,7 +1371,7 @@
     $('icStar').setAttribute('d', fav ? ICON_STAR_ON : ICON_STAR_OFF);
     btnFav.disabled = !w;
     // かな 카드에서 답하기 전에 발음을 들려주면 정답을 알려주는 셈이다
-    var canSay = voices.length || (w && (w.kind === 'r' ? readClip(w, S.readOne ? sentIdx : 0) : w.kind === 'n' ? kanaClip(w.c) : wordClip(w.k)));
+    var canSay = voices.length || (w && (w.kind === 'r' ? readClip(w, sentIdx) : w.kind === 'n' ? kanaClip(w.c) : wordClip(w.k)));
     $('btnSpeak').disabled = !w || !S.tts || !canSay || (kana && !drillShown && !drillDone);
   }
 
@@ -1678,6 +1690,7 @@
   var speakSeq = 0, gapT = 0, activePlayback = null;
   function trackPlayback(w, button, name) {
     var buttons = button === $('dailyAudio') ? [button, $('dailySoundPreview')] : [button];
+    if (w.kind === 'r') buttons.push($('btnSpeak'));
     var controls = buttons.map(function (el) {
       var label = el.querySelector('span');
       return { el: el, label: label, text: label && label.textContent, name: el.getAttribute('aria-label') || el.textContent, title: el.title };
@@ -1837,12 +1850,9 @@
     var w = current(); if (!w) return;
     // かな 카드는 답하기 전에 읽어주면 정답을 알려주는 셈이다
     if (w.kind === 'n') { if (drillShown || drillDone) speakOne(w.c); return; }
-    if (w.kind === 'r') {                             // 카드를 넘기면 제목. 본문은 문장을 눌러서 듣는다
-      var rowIndex = S.readOne ? sentIdx : 0;
-      var text = rowIndex ? w.s[rowIndex - 1].k : w.tk;
-      var rc = readClip(w, rowIndex);
-      if (rc) { stopSpeak(); playClip(rc, text); return; }
-      speakOne(text);
+    if (w.kind === 'r') {
+      toggleReadingLine(sentIdx);
+      if (!S.readOne && activePlayback) artNodes[sentIdx].listen.scrollIntoView({ block: 'nearest' });
       return;
     }
     stopSpeak();
@@ -2121,6 +2131,7 @@
   function syncMute() {
     var muted = !S.tts;
     $('btnExAudio').disabled = $('dailyAudio').disabled = $('dailyExAudio').disabled = $('dailySoundPreview').disabled = muted;
+    each(artNodes, function (n) { n.listen.disabled = muted; });
     $('icMute').setAttribute('d', muted ? ICON_MUTED : ICON_SOUND);
     $('btnMute').setAttribute('aria-pressed', muted ? 'true' : 'false');
     $('btnMute').setAttribute('aria-label', muted ? '음소거 해제' : '음소거');
