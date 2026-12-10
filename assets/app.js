@@ -931,6 +931,8 @@
   }
   function playReadingLine(i, continuous, offset, continuingRun) {
     var w = current(); if (!w || w.kind !== 'r') return;
+    var followMeaning = continuous && continuousReading && continuousReading.followMeaning;
+    if (followMeaning) koOpen[i] = !!koOpen[continuousReading.index];
     stopSpeak();
     if (sentIdx !== i) {
       var direction = i - sentIdx;
@@ -938,11 +940,12 @@
       if (S.readOne) paintTurn(direction);
     }
     var n = artNodes[i], text = i ? w.s[i - 1].k : w.tk;
+    if (followMeaning) drawKo(n);
     if (!S.tts || !text) return;
     var next = null;
     if (continuous) {
       var run = continuingRun || Date.now().toString(36) + Math.random().toString(36).slice(2);
-      setContinuousReading({ article: w, index: i, paused: false, offset: offset, run: run });
+      setContinuousReading({ article: w, index: i, paused: false, offset: offset, run: run, followMeaning: followMeaning });
       saveReadingPosition(!continuingRun);
       if (!S.readOne) n.listen.scrollIntoView({ block: 'nearest' });
       next = function (failed) {
@@ -1551,6 +1554,10 @@
       var canAutoplay = !atUid || (navigator.userActivation && navigator.userActivation.hasBeenActive);
       if (resumeAudio && resumed) {
         if (!S.tts) toggleMute();
+        if (homeLineKey === bookmark.article + ':' + bookmark.index && homeMeaningText.textContent) {
+          continuousReading.followMeaning = true;
+          koOpen[bookmark.index] = homeMeaning.open;
+        }
         playReadingLine(bookmark.index, true, bookmark.offset);
         $('readContinuous').focus({ preventScroll: true });
       } else if (!resumed && S.ttsAuto && canAutoplay) speak();
