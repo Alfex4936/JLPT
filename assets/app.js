@@ -513,6 +513,8 @@
       if (!article) return;
       $('homeReadingTitle').textContent = article.to;
       $('homeReadingLine').textContent = (p.index ? p.index + '번째 문장' : '제목') + ' · 전체 ' + article.s.length + '문장';
+      var parts = p.index ? article.s[p.index - 1].r : article.t;
+      $('homeReadingSentence').textContent = parts.map(function (part) { return part[0]; }).join('');
     });
   }
   function paintHome() {

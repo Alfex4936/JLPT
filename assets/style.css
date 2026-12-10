@@ -1136,11 +1136,15 @@ progress::-moz-progress-bar {background:var(--accent)}
 .pick-txt em {font-size:.8rem}
 .pick-n {grid-row:1;grid-column:2;align-self:center;font-size:.74rem}
 .home-foot {margin-top:10px}
-.home-reading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;margin-top:16px;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--bg-elev)}
-.home-reading div {flex:1 1 14rem;min-width:0}
-.home-reading p {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 5px;color:var(--fg-2);font-size:.8rem}
-.home-reading h2 {margin:0;font-size:1.08rem;line-height:1.45;overflow-wrap:anywhere}
-.home-reading .btn {min-height:44px;padding-inline:16px}
+.home-reading {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"meta action" "title action" "sentence action";gap:4px 20px;margin-top:16px;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--bg-elev)}
+.home-reading-meta {grid-area:meta;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin:0;color:var(--fg-2);font-size:.8rem}
+.home-reading h2 {grid-area:title;margin:0;font-size:1.08rem;line-height:1.45;overflow-wrap:anywhere}
+#homeReadingSentence {grid-area:sentence;min-width:0;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 1rem/1.5 var(--f-jp);color:var(--fg-2)}
+.home-reading .btn {grid-area:action;align-self:center;min-height:44px;padding-inline:16px;white-space:nowrap}
+@media (max-width:540px) {
+  .home-reading {grid-template-areas:"meta action" "title title" "sentence sentence";gap:4px 10px;padding:12px 14px}
+  .home-reading-meta {align-self:center}
+}
 .lesson {max-width:660px;margin:clamp(22px,6vh,68px) auto;padding:clamp(20px,3vw,36px);border-radius:16px;border:1px solid var(--line);background:var(--bg-elev)}
 .lesson-head {font-size:.81rem;color:var(--fg-2);font-variant-numeric:tabular-nums}
 .lesson-body {text-align:center;padding:24px 0 18px;overflow-wrap:anywhere}
