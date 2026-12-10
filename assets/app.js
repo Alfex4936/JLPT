@@ -503,6 +503,23 @@
   function bookmarkedArticle(p) {
     return p && ALL_R.find(function (article) { return uid(article) === p.article && p.index <= article.s.length; });
   }
+  var homeSentence = $('homeReadingSentence'), sentenceToggle = $('homeSentenceToggle');
+  function expandHomeSentence(open) {
+    sentenceToggle.setAttribute('aria-expanded', String(open));
+    sentenceToggle.setAttribute('aria-label', open ? '일본어 문장 접기' : '일본어 문장 펼치기');
+  }
+  function fitHomeSentence() {
+    var width = homeSentence.parentElement.clientWidth;
+    if (!width) return;
+    var open = sentenceToggle.getAttribute('aria-expanded') === 'true';
+    // 접힌 원문의 길이를 화살표까지 포함한 전체 너비와 비교한다.
+    sentenceToggle.setAttribute('aria-expanded', 'false');
+    sentenceToggle.hidden = homeSentence.scrollWidth <= width;
+    expandHomeSentence(open && !sentenceToggle.hidden);
+  }
+  sentenceToggle.onclick = function () { expandHomeSentence(sentenceToggle.getAttribute('aria-expanded') !== 'true'); };
+  window.addEventListener('resize', fitHomeSentence);
+  if (document.fonts) document.fonts.addEventListener('loadingdone', fitHomeSentence);
   function paintHomeReading() {
     var shelf = $('homeReading');
     if (!readingPosition()) { shelf.hidden = true; return; }
@@ -514,7 +531,12 @@
       $('homeReadingTitle').textContent = article.to;
       $('homeReadingLine').textContent = (p.index ? p.index + '번째 문장' : '제목') + ' · 전체 ' + article.s.length + '문장';
       var parts = p.index ? article.s[p.index - 1].r : article.t;
-      $('homeReadingSentence').textContent = parts.map(function (part) { return part[0]; }).join('');
+      var text = parts.map(function (part) { return part[0]; }).join('');
+      if (homeSentence.textContent !== text) {
+        homeSentence.textContent = text;
+        expandHomeSentence(false);
+      }
+      fitHomeSentence();
     });
   }
   function paintHome() {

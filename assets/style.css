@@ -1139,8 +1139,16 @@ progress::-moz-progress-bar {background:var(--accent)}
 .home-reading {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"meta action" "title action" "sentence action";gap:4px 20px;margin-top:16px;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--bg-elev)}
 .home-reading-meta {grid-area:meta;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin:0;color:var(--fg-2);font-size:.8rem}
 .home-reading h2 {grid-area:title;margin:0;font-size:1.08rem;line-height:1.45;overflow-wrap:anywhere}
-#homeReadingSentence {grid-area:sentence;min-width:0;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 1rem/1.5 var(--f-jp);color:var(--fg-2)}
-.home-reading .btn {grid-area:action;align-self:center;min-height:44px;padding-inline:16px;white-space:nowrap}
+.home-reading-preview {grid-area:sentence;min-width:0;position:relative;display:flex;align-items:baseline}
+#homeReadingSentence {align-self:center;flex:1;min-width:0;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 1rem/1.5 var(--f-jp);color:var(--fg-2)}
+.home-reading-preview:has([aria-expanded="true"]) #homeReadingSentence {white-space:normal;overflow-wrap:anywhere}
+#homeSentenceToggle {align-self:start;flex:none;display:grid;place-items:center;width:32px;height:44px;padding:0;border:0;background:transparent;color:var(--fg-2);cursor:pointer}
+#homeSentenceToggle::before {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#homeSentenceToggle[aria-expanded="true"]::before {transform:rotate(225deg)}
+#homeSentenceToggle::after {content:"";position:absolute;inset:0;border-radius:4px}
+#homeSentenceToggle:focus-visible {outline:0}
+#homeSentenceToggle:focus-visible::after {outline:2px solid var(--accent);outline-offset:2px}
+.home-reading .btn {grid-area:action;align-self:start;min-height:44px;padding-inline:16px;white-space:nowrap}
 @media (max-width:540px) {
   .home-reading {grid-template-areas:"meta action" "title title" "sentence sentence";gap:4px 10px;padding:12px 14px}
   .home-reading-meta {align-self:center}
