@@ -504,9 +504,12 @@
     return p && ALL_R.find(function (article) { return uid(article) === p.article && p.index <= article.s.length; });
   }
   var homeSentence = $('homeReadingSentence'), sentenceToggle = $('homeSentenceToggle');
+  var homeMeaning = $('homeMeaning'), homeMeaningText = $('homeMeaningText'), homeLineKey;
   function expandHomeSentence(open) {
     sentenceToggle.setAttribute('aria-expanded', String(open));
     sentenceToggle.setAttribute('aria-label', open ? '일본어 문장 접기' : '일본어 문장 펼치기');
+    homeMeaning.hidden = !homeMeaningText.textContent || (!open && !sentenceToggle.hidden);
+    if (homeMeaning.hidden) homeMeaning.open = false;
   }
   function fitHomeSentence() {
     var width = homeSentence.parentElement.clientWidth;
@@ -522,18 +525,21 @@
   if (document.fonts) document.fonts.addEventListener('loadingdone', fitHomeSentence);
   function paintHomeReading() {
     var shelf = $('homeReading');
-    if (!readingPosition()) { shelf.hidden = true; return; }
+    if (!readingPosition()) { shelf.hidden = true; homeLineKey = null; return; }
     need('reading', function () {
       if (screen !== 'home') return;
       var p = readingPosition(), article = bookmarkedArticle(p);
       shelf.hidden = !article;
-      if (!article) return;
+      if (!article) { homeLineKey = null; return; }
       $('homeReadingTitle').textContent = article.to;
       $('homeReadingLine').textContent = (p.index ? p.index + '번째 문장' : '제목') + ' · 전체 ' + article.s.length + '문장';
-      var parts = p.index ? article.s[p.index - 1].r : article.t;
-      var text = parts.map(function (part) { return part[0]; }).join('');
-      if (homeSentence.textContent !== text) {
-        homeSentence.textContent = text;
+      var key = p.article + ':' + p.index;
+      if (homeLineKey !== key) {
+        homeLineKey = key;
+        var line = p.index ? article.s[p.index - 1] : null;
+        homeSentence.textContent = (line ? line.r : article.t).map(function (part) { return part[0]; }).join('');
+        homeMeaningText.textContent = line && line.o || '';
+        homeMeaning.open = false;
         expandHomeSentence(false);
       }
       fitHomeSentence();
@@ -2211,7 +2217,7 @@
     }
     // 시작 화면에서는 카드 조작 키가 가리키는 카드가 없다
     if (screen === 'home') {
-      if (raw === 'Enter' && t.tagName !== 'BUTTON') { e.preventDefault(); $('dailyStart').click(); }
+      if (raw === 'Enter' && !t.closest('button, summary')) { e.preventDefault(); $('dailyStart').click(); }
       else if (letter === 'h') enterMode(S.set);
       else if (raw === '?') openHelp(help.dataset.open !== '1');
       else if (letter === 'f') { e.preventDefault(); toggleFs(); }
