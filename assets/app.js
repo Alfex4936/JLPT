@@ -513,8 +513,8 @@
     homeMeaning.hidden = !homeMeaningText.textContent || !fullLine;
     if (homeMeaning.hidden) homeMeaning.open = false;
     homeFuri.hidden = !fullLine || !homeSentence.querySelector('rt');
-    if (homeFuri.hidden) homeFuri.setAttribute('aria-pressed', 'false');
-    homeSentence.classList.toggle('with-furi', homeFuri.getAttribute('aria-pressed') === 'true');
+    homeFuri.setAttribute('aria-pressed', String(S.furi));
+    homeSentence.classList.toggle('with-furi', S.furi && !homeFuri.hidden);
   }
   function fitHomeSentence() {
     var width = homeSentence.parentElement.clientWidth;
@@ -527,9 +527,7 @@
     expandHomeSentence(open && !sentenceToggle.hidden);
   }
   sentenceToggle.onclick = function () { expandHomeSentence(sentenceToggle.getAttribute('aria-expanded') !== 'true'); };
-  homeFuri.onclick = function () {
-    homeFuri.setAttribute('aria-pressed', String(homeSentence.classList.toggle('with-furi')));
-  };
+  homeFuri.onclick = toggleFuri;
   window.addEventListener('resize', fitHomeSentence);
   if (document.fonts) document.fonts.addEventListener('loadingdone', fitHomeSentence);
   function paintHomeReading() {
@@ -547,7 +545,6 @@
         homeLineKey = key;
         var line = p.index ? article.s[p.index - 1] : null;
         makeRuby(line ? line.r : article.t, homeSentence);
-        homeFuri.setAttribute('aria-pressed', 'false');
         homeMeaningText.textContent = line && line.o || '';
         homeMeaning.open = false;
         expandHomeSentence(false);
@@ -2705,6 +2702,7 @@
     document.documentElement.style.setProperty('--rt', S.rt + 'em');
     var f = RT_FONTS[S.rtFont] || RT_FONTS.kosugi;
     document.documentElement.style.setProperty('--f-rt', f + ',"Hiragino Maru Gothic ProN",system-ui,sans-serif');
+    if (screen === 'home') fitHomeSentence();
     paintChrome();
   }
   function drawRtFontChips() {
