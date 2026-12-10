@@ -318,7 +318,7 @@
     return pool.filter(tierOk);
   }
 
-  function buildDeck(keepUid) {
+  function buildDeck(keepUid, resumeArticle) {
     freeResponse = null;
     var pool = currentPool();
 
@@ -340,6 +340,7 @@
     }
 
     if (S.set === 'reading') {
+      if (resumeArticle && pool.indexOf(resumeArticle) < 0) pool.push(resumeArticle);
       var originals = pool.filter(function (w) { return w.original; });
       var news = pool.filter(function (w) { return !w.original; });
       deck = originals.concat(S.shuffle ? shuffled(news, S.seed) : news);
@@ -499,8 +500,24 @@
     return (f.f ? f.f + ',' : '') + JP_TAIL;
   }
 
+  function bookmarkedArticle(p) {
+    return p && ALL_R.find(function (article) { return uid(article) === p.article && p.index <= article.s.length; });
+  }
+  function paintHomeReading() {
+    var shelf = $('homeReading');
+    if (!readingPosition()) { shelf.hidden = true; return; }
+    need('reading', function () {
+      if (screen !== 'home') return;
+      var p = readingPosition(), article = bookmarkedArticle(p);
+      shelf.hidden = !article;
+      if (!article) return;
+      $('homeReadingTitle').textContent = article.to;
+      $('homeReadingLine').textContent = (p.index ? p.index + '번째 문장' : '제목') + ' · 전체 ' + article.s.length + '문장';
+    });
+  }
   function paintHome() {
     dailyHome();
+    paintHomeReading();
     var nw = nWords(), nk = nKanji(), nr = nRead();
     $('pickNWords').textContent = nw ? nw.toLocaleString('ko-KR') + '개' : '없음';
     $('pickNKanji').textContent = nk ? nk.toLocaleString('ko-KR') + '자' : '없음';
@@ -1476,15 +1493,17 @@
     paint();
     writeHash(null);
   }
-  function enterMode(name, atUid) {
+  function enterMode(name, atUid, resumeAudio) {
     if (continuousReading) stopSpeak();
     pauseDaily();
     need(name, function () {
+      var bookmark = name === 'reading' ? readingPosition() : null;
+      var resumeArticle = resumeAudio && bookmarkedArticle(bookmark);
+      if (resumeAudio && !resumeArticle) { paintHomeReading(); return; }
       useSet(name);
       screen = 'study';
       drawSet(); drawStudy(); drawLevels(); drawTier();
-      var bookmark = S.set === 'reading' ? readingPosition() : null;
-      buildDeck(atUid || (bookmark && bookmark.article) || lsGet(K_POS, null));
+      buildDeck(atUid || (bookmark && bookmark.article) || lsGet(K_POS, null), resumeArticle);
       var resumed = restoreReadingPosition(bookmark);
       setPlaying(S.set !== 'kana' && S.set !== 'reading' && deck.length > 0);
       markSeen();
@@ -1493,7 +1512,11 @@
          한 장이 조용했다 — '카드마다 자동 읽기' 가 켜져 있는데 첫 장만 빠지는 셈이었다.
          かな 는 speak() 안에서 스스로 막는다(답을 보기 전에 읽어주면 정답을 알려준다). */
       var canAutoplay = !atUid || (navigator.userActivation && navigator.userActivation.hasBeenActive);
-      if (!resumed && S.ttsAuto && canAutoplay) speak();
+      if (resumeAudio && resumed) {
+        if (!S.tts) toggleMute();
+        playReadingLine(bookmark.index, true, bookmark.offset);
+        $('readContinuous').focus({ preventScroll: true });
+      } else if (!resumed && S.ttsAuto && canAutoplay) speak();
       syncHash();
       focusDrill();
       wake();
@@ -2237,6 +2260,7 @@
   var drawTts = sw('swTts', 'tts', function () { if (!S.tts) stopSpeak(); syncMute(); drawVol(); paintChrome(); });
   function syncMute() {
     var muted = !S.tts;
+    $('homeResumeReading').textContent = muted ? '소리 켜고 이어서 듣기' : '이어서 듣기';
     $('readContinuous').disabled = muted;
     $('btnExAudio').disabled = $('dailyAudio').disabled = $('dailyExAudio').disabled = $('dailySoundPreview').disabled = muted;
     each(artNodes, function (n) { n.listen.disabled = muted; });
@@ -2473,6 +2497,7 @@
   }
 
   /* ---------------- 시작 화면 ---------------- */
+  $('homeResumeReading').onclick = function () { enterMode('reading', null, true); };
   each($('pickRows').children, function (b) {
     b.onclick = function () { if (!b.disabled) enterMode(b.dataset.go); };
   });
@@ -2771,6 +2796,7 @@
     return true;
   }
   window.addEventListener('storage', function (event) {
+    if (screen === 'home' && (event.key === K_READING_POS || event.key === null)) paintHomeReading();
     if (event.key === K_DAILY) syncJournal();
     if (event.key === K_SRS) {
       SRS = lsGet(K_SRS, {}) || {};
