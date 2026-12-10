@@ -409,7 +409,7 @@ localStorage 키 — 스키마를 바꾸려면 키 이름의 버전을 올린다
 | `jlpt.kanastat.v1` | かな 글자별 `[정답, 오답]` |
 | `jlpt.kanarec.v1` | かな 바퀴 기록 `{n, ok, ng, perfect, streak, bestStreak, best, bestN}`. `retryRound` 는 안 센다 |
 
-읽기 모드는 따로 저장하는 게 없다. 후리가나 표시·크기·번역 기본값은 `jlpt.settings.v1` 안에 있다(`furi`·`rt`·`koAll`).
+연속 듣기는 `jlpt.reading.position.v1`에 기사 UID, 문장 번호(제목은 0), 음원 재생 초, 재생 세션 ID를 저장한다. 복원 시 일시정지로 열며, 명시적 종료와 마지막 문장 완료 시 위치를 지운다. 후리가나 표시·크기·번역 기본값은 `jlpt.settings.v1` 안에 있다(`furi`·`rt`·`koAll`).
 
 `file://` 과 GitHub Pages 는 origin 이 달라 **저장소가 분리된다.** 한쪽에서 채점한 게 다른 쪽에 안 보이는 건 버그가 아니다.
 

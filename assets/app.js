@@ -8,6 +8,7 @@
       K_FAV = 'jlpt.fav.v1',
       K_VIEW = 'jlpt.views.v1',
       K_POS = 'jlpt.pos.v1',
+      K_READING_POS = 'jlpt.reading.position.v1',
       K_KCOL = 'jlpt.kana.v1',
       K_KSTAT = 'jlpt.kanastat.v1',
       K_KREC = 'jlpt.kanarec.v1';
@@ -345,6 +346,7 @@
       drawReaderPick();
       idx = 0; elapsed = 0; sentIdx = 0;
       if (keepUid) for (var ir = 0; ir < deck.length; ir++) if (uid(deck[ir]) === keepUid) { idx = ir; break; }
+      if (continuousReading && continuousReading.article === current()) sentIdx = continuousReading.index;
       paint();
       return;
     }
@@ -825,6 +827,38 @@
   function artRows(w) { return [{ r: w.t, o: w.to }].concat(w.s); }
 
   var continuousReading = null;
+  function readingPosition() {
+    var p = lsGet(K_READING_POS, null);
+    return p && typeof p.article === 'string' && typeof p.run === 'string' &&
+      Number.isInteger(p.index) && p.index >= 0 && Number.isFinite(p.offset) && p.offset >= 0 ? p : null;
+  }
+  function readingOffset() {
+    var clip = activePlayback && activePlayback.clip;
+    return clip && clip.currentTime || continuousReading.offset;
+  }
+  function saveReadingPosition(claim) {
+    var s = continuousReading;
+    if (!s || s.paused) return;
+    // 다른 탭에서 새로 듣기 시작한 뒤에는 예전 탭의 종료 이벤트가 그 위치를 덮어쓰지 않는다.
+    var saved = claim ? null : readingPosition();
+    if (!claim && (!saved || saved.run !== s.run)) return;
+    lsSet(K_READING_POS, { article: uid(s.article), index: s.index, offset: readingOffset(), run: s.run });
+  }
+  function restoreReadingPosition(p) {
+    var w = current();
+    if (!p || !w || uid(w) !== p.article || p.index > w.s.length) return false;
+    sentIdx = p.index;
+    setContinuousReading({ article: w, index: p.index, offset: p.offset, run: p.run, paused: true });
+    return true;
+  }
+  function endContinuousReading() {
+    var p = readingPosition();
+    if (p && continuousReading && p.run === continuousReading.run) lsSet(K_READING_POS, null);
+    setContinuousReading(null);
+    stopSpeak();
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) saveReadingPosition(false); });
+  window.addEventListener('pagehide', function () { if (continuousReading) pauseReading(); });
   function setContinuousReading(session) {
     continuousReading = session;
     var button = $('readContinuous'), running = session && !session.paused;
@@ -836,13 +870,12 @@
   function pauseReading() {
     var session = continuousReading;
     if (!session || session.paused) return;
-    var clip = activePlayback && activePlayback.clip;
-    session.offset = clip && clip.currentTime || session.offset;
+    session.offset = readingOffset();
     stopSpeak();
     session.paused = true;
     setContinuousReading(session);
   }
-  function playReadingLine(i, continuous, offset) {
+  function playReadingLine(i, continuous, offset, continuingRun) {
     var w = current(); if (!w || w.kind !== 'r') return;
     stopSpeak();
     if (sentIdx !== i) {
@@ -854,11 +887,14 @@
     if (!S.tts || !text) return;
     var next = null;
     if (continuous) {
-      setContinuousReading({ article: w, index: i, paused: false, offset: offset });
+      var run = continuingRun || Date.now().toString(36) + Math.random().toString(36).slice(2);
+      setContinuousReading({ article: w, index: i, paused: false, offset: offset, run: run });
+      saveReadingPosition(!continuingRun);
       if (!S.readOne) n.listen.scrollIntoView({ block: 'nearest' });
       next = function (failed) {
-        if (failed || i >= w.s.length) stopSpeak();
-        else playReadingLine(i + 1, true, 0);
+        if (failed) pauseReading();
+        else if (i >= w.s.length) endContinuousReading();
+        else playReadingLine(i + 1, true, 0, run);
       };
     }
     trackPlayback(w, n.listen, n.name);
@@ -880,7 +916,7 @@
     var offset = continuousReading ? continuousReading.offset : clip ? clip.currentTime : 0;
     playReadingLine(sentIdx, true, offset);
   };
-  $('readEnd').onclick = function () { stopSpeak(); $('readContinuous').focus(); };
+  $('readEnd').onclick = function () { endContinuousReading(); $('readContinuous').focus(); };
 
   /* 읽기 이동: 한 문장씩 모드에서는 문장 단위로 움직이고, 끝에 닿으면 기사를 넘긴다.
      전체 보기 모드에서는 기사 단위로만 움직인다. */
@@ -916,6 +952,7 @@
     stopSpeak();                      // 넘긴 기사가 계속 읽히면 다음 기사 위에 겹친다
     var w = current();
     sentIdx = (at === 'last' && w) ? artRows(w).length - 1 : 0;
+    if (!at) restoreReadingPosition(readingPosition());
     elapsed = 0;
     markSeen();
     paintTurn(direction);
@@ -1446,7 +1483,9 @@
       useSet(name);
       screen = 'study';
       drawSet(); drawStudy(); drawLevels(); drawTier();
-      buildDeck(atUid || lsGet(K_POS, null));
+      var bookmark = S.set === 'reading' ? readingPosition() : null;
+      buildDeck(atUid || (bookmark && bookmark.article) || lsGet(K_POS, null));
+      var resumed = restoreReadingPosition(bookmark);
       setPlaying(S.set !== 'kana' && S.set !== 'reading' && deck.length > 0);
       markSeen();
       paint();
@@ -1454,7 +1493,7 @@
          한 장이 조용했다 — '카드마다 자동 읽기' 가 켜져 있는데 첫 장만 빠지는 셈이었다.
          かな 는 speak() 안에서 스스로 막는다(답을 보기 전에 읽어주면 정답을 알려준다). */
       var canAutoplay = !atUid || (navigator.userActivation && navigator.userActivation.hasBeenActive);
-      if (S.ttsAuto && canAutoplay) speak();
+      if (!resumed && S.ttsAuto && canAutoplay) speak();
       syncHash();
       focusDrill();
       wake();
@@ -1770,7 +1809,7 @@
     if (gapT) { clearTimeout(gapT); gapT = 0; }
   }
   function stopSpeak() {
-    if (continuousReading) setContinuousReading(null);
+    if (continuousReading) { saveReadingPosition(false); setContinuousReading(null); }
     updatePlayback(speakSeq, 'idle');
     dropPending();
     for (var i = 0; i < clips.length; i++) { try { clips[i].pause(); } catch (e) {} }
@@ -1835,6 +1874,14 @@
     a.playbackRate = S.rate;
     if (activePlayback) activePlayback.clip = a;
     if (offset) a.currentTime = offset;
+    if (continuousReading) {
+      var savedSecond = Math.floor(offset || 0);
+      a.ontimeupdate = function () {
+        var second = Math.floor(a.currentTime);
+        if (seq !== speakSeq || second === savedSecond) return;
+        savedSecond = second; saveReadingPosition(false);
+      };
+    }
     var drop = function () {
       var i = clips.indexOf(a);
       if (i >= 0) clips.splice(i, 1);
