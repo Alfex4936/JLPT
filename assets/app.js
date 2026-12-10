@@ -824,16 +824,63 @@
 
   function artRows(w) { return [{ r: w.t, o: w.to }].concat(w.s); }
 
-  function toggleReadingLine(i) {
+  var continuousReading = null;
+  function setContinuousReading(session) {
+    continuousReading = session;
+    var button = $('readContinuous'), running = session && !session.paused;
+    button.textContent = running ? '일시정지' : session ? '이어서 듣기' : '연속 듣기';
+    button.setAttribute('aria-label', running ? '연속 듣기 일시정지' : session ? '연속 듣기 이어서 재생' : '연속 듣기');
+    if (running) button.dataset.running = '1'; else button.removeAttribute('data-running');
+    $('readEnd').hidden = !session || !session.paused;
+  }
+  function pauseReading() {
+    var session = continuousReading;
+    if (!session || session.paused) return;
+    var clip = activePlayback && activePlayback.clip;
+    session.offset = clip && clip.currentTime || session.offset;
+    stopSpeak();
+    session.paused = true;
+    setContinuousReading(session);
+  }
+  function playReadingLine(i, continuous, offset) {
     var w = current(); if (!w || w.kind !== 'r') return;
+    stopSpeak();
     if (sentIdx !== i) {
       var direction = i - sentIdx;
-      stopSpeak(); sentIdx = i;
+      sentIdx = i;
       if (S.readOne) paintTurn(direction);
     }
     var n = artNodes[i], text = i ? w.s[i - 1].k : w.tk;
-    toggleClip(w, n.listen, n.name, text, readClip(w, i));
+    if (!S.tts || !text) return;
+    var next = null;
+    if (continuous) {
+      setContinuousReading({ article: w, index: i, paused: false, offset: offset });
+      if (!S.readOne) n.listen.scrollIntoView({ block: 'nearest' });
+      next = function (failed) {
+        if (failed || i >= w.s.length) stopSpeak();
+        else playReadingLine(i + 1, true, 0);
+      };
+    }
+    trackPlayback(w, n.listen, n.name);
+    var url = readClip(w, i);
+    if (url) playClip(url, text, next, offset);
+    else speakLine(text, speakSeq, next);
   }
+  function toggleReadingLine(i) {
+    if (activePlayback && activePlayback.button === artNodes[i].listen) {
+      if (continuousReading) pauseReading(); else stopSpeak();
+      return;
+    }
+    var session = continuousReading;
+    playReadingLine(i, !!session, session && session.index === i ? session.offset : 0);
+  }
+  $('readContinuous').onclick = function () {
+    if (continuousReading && !continuousReading.paused) { pauseReading(); return; }
+    var clip = activePlayback && activePlayback.clip;
+    var offset = continuousReading ? continuousReading.offset : clip ? clip.currentTime : 0;
+    playReadingLine(sentIdx, true, offset);
+  };
+  $('readEnd').onclick = function () { stopSpeak(); $('readContinuous').focus(); };
 
   /* 읽기 이동: 한 문장씩 모드에서는 문장 단위로 움직이고, 끝에 닿으면 기사를 넘긴다.
      전체 보기 모드에서는 기사 단위로만 움직인다. */
@@ -844,7 +891,11 @@
     if (!S.readOne) { readArticle(delta); return; }
     var n = artRows(w).length;
     var next = sentIdx + delta;
-    if (next >= 0 && next < n) { stopSpeak(); sentIdx = next; paintTurn(delta); return; }
+    if (next >= 0 && next < n) {
+      if (continuousReading) playReadingLine(next, true, 0);
+      else { stopSpeak(); sentIdx = next; paintTurn(delta); }
+      return;
+    }
     readArticle(delta, delta > 0 ? 'first' : 'last');
   }
   /* 화살표를 누르고 있으면 기사가 훑고 지나가 아무것도 못 읽는다. 기사 이동만 막는다 —
@@ -1140,6 +1191,7 @@
   $('deckSkip').onclick = function () { answerDeck(true); };
   $('deckContinue').onclick = function () { go(1); if (!$('deckReview').hidden) $('deckAnswer').focus(); };
   function paint() {
+    if (continuousReading && (screen !== 'study' || current() !== continuousReading.article)) stopSpeak();
     if (activePlayback && (activePlayback.word.kind === 'r' || activePlayback.button === $('btnExAudio') || activePlayback.button === $('btnSpeak')) &&
         (screen !== 'study' || current() !== activePlayback.word || (activePlayback.button === $('btnExAudio') && !S.showEx))) stopSpeak();
     paintDeckReview();
@@ -1388,6 +1440,7 @@
     writeHash(null);
   }
   function enterMode(name, atUid) {
+    if (continuousReading) stopSpeak();
     pauseDaily();
     need(name, function () {
       useSet(name);
@@ -1717,6 +1770,7 @@
     if (gapT) { clearTimeout(gapT); gapT = 0; }
   }
   function stopSpeak() {
+    if (continuousReading) setContinuousReading(null);
     updatePlayback(speakSeq, 'idle');
     dropPending();
     for (var i = 0; i < clips.length; i++) { try { clips[i].pause(); } catch (e) {} }
@@ -1724,17 +1778,18 @@
     if (SS) { try { SS.cancel(); } catch (e) {} }
     sayState();
   }
-  function finishLine(seq, next) {
+  function finishLine(seq, next, failed) {
     if (seq !== speakSeq) return;
-    if (next) next(); else updatePlayback(seq, 'idle');
+    if (next) next(failed); else updatePlayback(seq, 'idle');
   }
   function speakLine(text, seq, next) {
     if (seq !== speakSeq) return;
-    if (!SS || !voices.length) { finishLine(seq, next); return; }
+    if (!SS || !voices.length) { finishLine(seq, next, true); return; }
     var u = utter(text);
     u.addEventListener('start', function () { updatePlayback(seq, 'playing'); });
-    u.onend = u.onerror = function () { finishLine(seq, next); };
-    try { SS.speak(u); } catch (e) { finishLine(seq, next); }
+    u.onend = function () { finishLine(seq, next); };
+    u.onerror = function () { finishLine(seq, next, true); };
+    try { SS.speak(u); } catch (e) { finishLine(seq, next, true); }
   }
   /* ---------------- かな 번들 음원 ----------------
      Gemini TTS 로 미리 뜬 131음이 assets/audio/ 에 있다. 기기 TTS 보다 나은 이유가 두 가지다:
@@ -1773,11 +1828,13 @@
     return w && !w.kind && w.i != null
       ? 'assets/audio/ex/' + encodeURIComponent(String(w.i)) + '.opus' + AUDIO_V : null;
   }
-  function playClip(url, text, next) {
+  function playClip(url, text, next, offset) {
     var a = new Audio(url), handled = false, seq = speakSeq;
     clips.push(a);
     a.volume = S.vol;
     a.playbackRate = S.rate;
+    if (activePlayback) activePlayback.clip = a;
+    if (offset) a.currentTime = offset;
     var drop = function () {
       var i = clips.indexOf(a);
       if (i >= 0) clips.splice(i, 1);
@@ -1789,14 +1846,17 @@
       handled = true;
       drop();
       if (seq !== speakSeq) return;
-      if (error && error.name === 'AbortError') { updatePlayback(seq, 'idle'); return; }
+      if (error && error.name === 'AbortError') { if (continuousReading) pauseReading(); else updatePlayback(seq, 'idle'); return; }
       if (SS && voices.length) { updatePlayback(seq, 'loading'); speakLine(text, seq, next); }
-      else { finishLine(seq, next); toast('발음을 재생하지 못했어요. 발음 버튼을 다시 눌러 주세요.'); }
+      else { finishLine(seq, next, true); toast('발음을 재생하지 못했어요. 발음 버튼을 다시 눌러 주세요.'); }
     }
     a.onerror = failed;
     a.onplaying = function () { if (!handled) { sayState(); updatePlayback(seq, 'playing'); } };
     a.onwaiting = function () { if (!handled) updatePlayback(seq, 'loading'); };
-    a.onpause = function () { if (!handled && a.paused && !a.ended) updatePlayback(seq, 'idle'); };
+    a.onpause = function () {
+      if (handled || seq !== speakSeq || !a.paused || a.ended) return;
+      if (continuousReading) pauseReading(); else updatePlayback(seq, 'idle');
+    };
     a.onended = function () { if (!handled) { handled = true; drop(); finishLine(seq, next); } };
     /* 거부를 삼키면 안 된다. 자동재생이 막히거나 기기가 무음이면 소리도 표시도 없어서
        앱이 고장난 것과 구별되지 않았다. 거부는 기기 TTS 로 넘기고, 그것도 없으면 말해 준다. */
@@ -2130,6 +2190,7 @@
   var drawTts = sw('swTts', 'tts', function () { if (!S.tts) stopSpeak(); syncMute(); drawVol(); paintChrome(); });
   function syncMute() {
     var muted = !S.tts;
+    $('readContinuous').disabled = muted;
     $('btnExAudio').disabled = $('dailyAudio').disabled = $('dailyExAudio').disabled = $('dailySoundPreview').disabled = muted;
     each(artNodes, function (n) { n.listen.disabled = muted; });
     $('icMute').setAttribute('d', muted ? ICON_MUTED : ICON_SOUND);

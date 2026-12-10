@@ -1238,6 +1238,12 @@ progress::-moz-progress-bar {background:var(--accent)}
 .card.is-read .kana {font:500 clamp(15px,1.7vw,20px)/1.55 var(--f-jp);letter-spacing:0;color:var(--fg-2)}
 .card.is-read .art {gap:16px}
 .reader-picker {display:flex;align-items:center;gap:12px;font-size:.79rem;color:var(--fg-2)}
+.reader-toolbar {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.reader-toolbar .reader-picker {flex:1 1 10rem;min-width:0;white-space:nowrap}
+.reader-toolbar select {flex:1}
+.reader-audio-actions {display:flex;gap:4px;align-items:center}
+.reader-audio-actions .btn {min-height:36px;white-space:nowrap}
+#readContinuous[data-running] {background:var(--accent-sunk);color:var(--accent)}
 .reader-picker select {min-width:0;max-width:min(80%,38rem);text-overflow:ellipsis;background:var(--bg-elev);padding:8px 28px 8px 10px}
 .art-body {padding:clamp(16px,3vw,34px);background:var(--bg-elev);border-radius:12px}
 .art-body.one {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:start}
