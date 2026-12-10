@@ -505,7 +505,10 @@
   }
   var homeSentence = $('homeReadingSentence'), sentenceToggle = $('homeSentenceToggle');
   var homeFuri = $('homeFuri');
-  var homeMeaning = $('homeMeaning'), homeMeaningText = $('homeMeaningText'), homeLineKey;
+  var homeMeaning = $('homeMeaning'), homeMeaningText = $('homeMeaningText'), homeBookmark;
+  function sameBookmarkedLine(a, b) {
+    return a && b && a.article === b.article && a.index === b.index && a.run === b.run;
+  }
   function expandHomeSentence(open) {
     sentenceToggle.setAttribute('aria-expanded', String(open));
     sentenceToggle.setAttribute('aria-label', open ? '일본어 문장 접기' : '일본어 문장 펼치기');
@@ -519,7 +522,7 @@
   function fitHomeSentence() {
     var width = homeSentence.parentElement.clientWidth;
     if (!width) return;
-    var open = sentenceToggle.getAttribute('aria-expanded') === 'true';
+    var open = sentenceToggle.getAttribute('aria-expanded') === 'true' || homeMeaning.open;
     // 접힌 원문의 길이를 화살표까지 포함한 전체 너비와 비교한다.
     sentenceToggle.setAttribute('aria-expanded', 'false');
     homeSentence.classList.remove('with-furi');
@@ -527,29 +530,40 @@
     expandHomeSentence(open && !sentenceToggle.hidden);
   }
   sentenceToggle.onclick = function () { expandHomeSentence(sentenceToggle.getAttribute('aria-expanded') !== 'true'); };
+  homeMeaning.ontoggle = function () {
+    if (screen !== 'home' || !homeBookmark || !homeMeaningText.textContent || homeMeaning.open === !!homeBookmark.meaningOpen) return;
+    var p = readingPosition();
+    if (!sameBookmarkedLine(p, homeBookmark)) return;
+    p.meaningOpen = homeMeaning.open;
+    homeBookmark = p;
+    lsSet(K_READING_POS, p);
+  };
   homeFuri.onclick = toggleFuri;
   window.addEventListener('resize', fitHomeSentence);
   if (document.fonts) document.fonts.addEventListener('loadingdone', fitHomeSentence);
   function paintHomeReading() {
     var shelf = $('homeReading');
-    if (!readingPosition()) { shelf.hidden = true; homeLineKey = null; return; }
+    if (!readingPosition()) { shelf.hidden = true; homeBookmark = null; return; }
     need('reading', function () {
       if (screen !== 'home') return;
       var p = readingPosition(), article = bookmarkedArticle(p);
       shelf.hidden = !article;
-      if (!article) { homeLineKey = null; return; }
+      if (!article) { homeBookmark = null; return; }
       $('homeReadingTitle').textContent = article.to;
       $('homeReadingLine').textContent = (p.index ? p.index + '번째 문장' : '제목') + ' · 전체 ' + article.s.length + '문장';
-      var key = p.article + ':' + p.index;
-      if (homeLineKey !== key) {
-        homeLineKey = key;
+      var changed = !sameBookmarkedLine(p, homeBookmark);
+      var restoreMeaning = changed || homeBookmark.meaningOpen !== p.meaningOpen;
+      homeBookmark = p;
+      if (changed) {
         var line = p.index ? article.s[p.index - 1] : null;
         makeRuby(line ? line.r : article.t, homeSentence);
         homeMeaningText.textContent = line && line.o || '';
         homeMeaning.open = false;
         expandHomeSentence(false);
       }
+      if (restoreMeaning && p.meaningOpen === true && homeMeaningText.textContent) expandHomeSentence(true);
       fitHomeSentence();
+      if (restoreMeaning) homeMeaning.open = p.meaningOpen === true && !homeMeaning.hidden;
     });
   }
   function paintHome() {
@@ -852,6 +866,10 @@
       e.stopPropagation();
       if (koOpen[i]) delete koOpen[i]; else koOpen[i] = 1;
       drawKo(n);
+      if (continuousReading && continuousReading.index === i) {
+        continuousReading.followMeaning = true;
+        saveReadingPosition(false, true);
+      }
     };
     artNodes[i] = n;
     return n;
@@ -862,11 +880,17 @@
     koOpen = {};
     if (S.koAll && w) for (var i = 0; i <= w.s.length; i++) koOpen[i] = 1;
   }
+  function prepareArticleMeanings(w) {
+    if (translatedArticle === w.i) return;
+    syncKoAll(w);
+    translatedArticle = w.i;
+  }
   function applyKoAll() {
     var w = current();
     if (w && w.kind === 'r') {
       syncKoAll(w);
       each(artNodes, function (n) { if (!n.el.hidden) drawKo(n); });
+      saveReadingPosition(false, true);
     }
     paintChrome();
   }
@@ -890,19 +914,22 @@
     var clip = activePlayback && activePlayback.clip;
     return clip && clip.currentTime || continuousReading.offset;
   }
-  function saveReadingPosition(claim) {
+  function saveReadingPosition(claim, allowPaused) {
     var s = continuousReading;
-    if (!s || s.paused) return;
+    if (!s || (s.paused && !allowPaused)) return;
     // 다른 탭에서 새로 듣기 시작한 뒤에는 예전 탭의 종료 이벤트가 그 위치를 덮어쓰지 않는다.
     var saved = claim ? null : readingPosition();
     if (!claim && (!saved || saved.run !== s.run)) return;
-    lsSet(K_READING_POS, { article: uid(s.article), index: s.index, offset: readingOffset(), run: s.run });
+    lsSet(K_READING_POS, { article: uid(s.article), index: s.index, offset: s.paused ? s.offset : readingOffset(),
+      run: s.run, meaningOpen: !!koOpen[s.index], followMeaning: !!s.followMeaning });
   }
   function restoreReadingPosition(p) {
     var w = current();
     if (!p || !w || uid(w) !== p.article || p.index > w.s.length) return false;
     sentIdx = p.index;
-    setContinuousReading({ article: w, index: p.index, offset: p.offset, run: p.run, paused: true });
+    prepareArticleMeanings(w);
+    if (typeof p.meaningOpen === 'boolean') koOpen[p.index] = p.meaningOpen;
+    setContinuousReading({ article: w, index: p.index, offset: p.offset, run: p.run, paused: true, followMeaning: !!p.followMeaning });
     return true;
   }
   function endContinuousReading() {
@@ -1050,7 +1077,7 @@
     cArt.hidden = false;
     card.classList.add('is-read');
 
-    if (translatedArticle !== w.i) { syncKoAll(w); translatedArticle = w.i; }
+    prepareArticleMeanings(w);
     var rows = artRows(w);
     if (sentIdx >= rows.length) sentIdx = rows.length - 1;
     if (sentIdx < 0) sentIdx = 0;
@@ -1554,7 +1581,7 @@
       var canAutoplay = !atUid || (navigator.userActivation && navigator.userActivation.hasBeenActive);
       if (resumeAudio && resumed) {
         if (!S.tts) toggleMute();
-        if (homeLineKey === bookmark.article + ':' + bookmark.index && homeMeaningText.textContent) {
+        if (sameBookmarkedLine(bookmark, homeBookmark) && homeMeaningText.textContent) {
           continuousReading.followMeaning = true;
           koOpen[bookmark.index] = homeMeaning.open;
         }
