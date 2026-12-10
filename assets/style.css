@@ -1149,7 +1149,8 @@ progress::-moz-progress-bar {background:var(--accent)}
 #homeFuri {margin-block:2px 6px}
 #homeReadingSentence:not(.with-furi) ruby {display:contents}
 #homeReadingSentence:not(.with-furi) rt {display:none}
-#homeReadingSentence.with-furi {white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:2.45}
+#homeReadingSentence.with-furi {line-height:2.45}
+.home-reading-preview:has([aria-expanded="true"]) #homeReadingSentence.with-furi {overflow:visible}
 #homeReadingSentence.with-furi ruby {ruby-position:over;ruby-align:center;ruby-overhang:none;white-space:nowrap}
 #homeReadingSentence rt {font:500 .69em/1.1 var(--f-rt);padding-block-end:.5em;color:var(--fg-2)}
 #homeSentenceToggle {align-self:start;flex:none;display:grid;place-items:center;width:32px;height:44px;padding:0;border:0;background:transparent;color:var(--fg-2);cursor:pointer}

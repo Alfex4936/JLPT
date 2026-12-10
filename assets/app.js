@@ -517,15 +517,14 @@
     if (homeMeaning.hidden) homeMeaning.open = false;
     homeFuri.hidden = !fullLine || !homeSentence.querySelector('rt');
     homeFuri.setAttribute('aria-pressed', String(S.furi));
-    homeSentence.classList.toggle('with-furi', S.furi && !homeFuri.hidden);
   }
   function fitHomeSentence() {
     var width = homeSentence.parentElement.clientWidth;
     if (!width) return;
     var open = sentenceToggle.getAttribute('aria-expanded') === 'true' || homeMeaning.open;
-    // 접힌 원문의 길이를 화살표까지 포함한 전체 너비와 비교한다.
+    // 후리가나를 켰을 때는 읽기까지 포함한 한 줄의 너비로 말줄임을 판단한다.
     sentenceToggle.setAttribute('aria-expanded', 'false');
-    homeSentence.classList.remove('with-furi');
+    homeSentence.classList.toggle('with-furi', S.furi && !!homeSentence.querySelector('rt'));
     sentenceToggle.hidden = homeSentence.scrollWidth <= width;
     expandHomeSentence(open && !sentenceToggle.hidden);
   }
