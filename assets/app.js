@@ -504,12 +504,17 @@
     return p && ALL_R.find(function (article) { return uid(article) === p.article && p.index <= article.s.length; });
   }
   var homeSentence = $('homeReadingSentence'), sentenceToggle = $('homeSentenceToggle');
+  var homeFuri = $('homeFuri');
   var homeMeaning = $('homeMeaning'), homeMeaningText = $('homeMeaningText'), homeLineKey;
   function expandHomeSentence(open) {
     sentenceToggle.setAttribute('aria-expanded', String(open));
     sentenceToggle.setAttribute('aria-label', open ? '일본어 문장 접기' : '일본어 문장 펼치기');
-    homeMeaning.hidden = !homeMeaningText.textContent || (!open && !sentenceToggle.hidden);
+    var fullLine = open || sentenceToggle.hidden;
+    homeMeaning.hidden = !homeMeaningText.textContent || !fullLine;
     if (homeMeaning.hidden) homeMeaning.open = false;
+    homeFuri.hidden = !fullLine || !homeSentence.querySelector('rt');
+    if (homeFuri.hidden) homeFuri.setAttribute('aria-pressed', 'false');
+    homeSentence.classList.toggle('with-furi', homeFuri.getAttribute('aria-pressed') === 'true');
   }
   function fitHomeSentence() {
     var width = homeSentence.parentElement.clientWidth;
@@ -517,10 +522,14 @@
     var open = sentenceToggle.getAttribute('aria-expanded') === 'true';
     // 접힌 원문의 길이를 화살표까지 포함한 전체 너비와 비교한다.
     sentenceToggle.setAttribute('aria-expanded', 'false');
+    homeSentence.classList.remove('with-furi');
     sentenceToggle.hidden = homeSentence.scrollWidth <= width;
     expandHomeSentence(open && !sentenceToggle.hidden);
   }
   sentenceToggle.onclick = function () { expandHomeSentence(sentenceToggle.getAttribute('aria-expanded') !== 'true'); };
+  homeFuri.onclick = function () {
+    homeFuri.setAttribute('aria-pressed', String(homeSentence.classList.toggle('with-furi')));
+  };
   window.addEventListener('resize', fitHomeSentence);
   if (document.fonts) document.fonts.addEventListener('loadingdone', fitHomeSentence);
   function paintHomeReading() {
@@ -537,7 +546,8 @@
       if (homeLineKey !== key) {
         homeLineKey = key;
         var line = p.index ? article.s[p.index - 1] : null;
-        homeSentence.textContent = (line ? line.r : article.t).map(function (part) { return part[0]; }).join('');
+        makeRuby(line ? line.r : article.t, homeSentence);
+        homeFuri.setAttribute('aria-pressed', 'false');
         homeMeaningText.textContent = line && line.o || '';
         homeMeaning.open = false;
         expandHomeSentence(false);

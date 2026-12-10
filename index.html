@@ -22,7 +22,7 @@ try{
 </script>
 
 <!-- ?v= 는 캐시 무효화용. CSS/JS 고칠 때 숫자만 올리면 새로고침에서 확실히 반영된다 -->
-<link rel="stylesheet" href="assets/style.css?v=87">
+<link rel="stylesheet" href="assets/style.css?v=88">
 
 <!-- 데이터: 없는 파일은 조용히 무시된다 (fetch 없음, script 태그만).
      여기 있는 건 시작 화면이 쓰는 것뿐이다 — 개수표와 かな(3KB).
@@ -83,6 +83,7 @@ try{
         <p class="home-reading-meta">듣던 기사 <span id="homeReadingLine"></span></p>
         <h2 id="homeReadingTitle"></h2>
         <div class="home-reading-excerpt">
+          <button class="btn" id="homeFuri" type="button" aria-pressed="false" aria-controls="homeReadingSentence" hidden>후리가나</button>
           <div class="home-reading-preview">
             <p id="homeReadingSentence" lang="ja"></p>
             <button id="homeSentenceToggle" type="button" aria-label="일본어 문장 펼치기" aria-controls="homeReadingSentence" aria-expanded="false" hidden></button>
@@ -639,6 +640,6 @@ try{
 </div>
 
 <script src="assets/meaning.js?v=1"></script>
-<script src="assets/app.js?v=85"></script>
+<script src="assets/app.js?v=86"></script>
 </body>
 </html>

@@ -1146,6 +1146,12 @@ progress::-moz-progress-bar {background:var(--accent)}
 #homeMeaning p {margin:0 0 4px;line-height:1.65;overflow-wrap:anywhere;color:var(--fg)}
 #homeReadingSentence {align-self:center;flex:1;min-width:0;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 1rem/1.5 var(--f-jp);color:var(--fg-2)}
 .home-reading-preview:has([aria-expanded="true"]) #homeReadingSentence {white-space:normal;overflow-wrap:anywhere}
+#homeFuri {margin-block:2px 6px}
+#homeReadingSentence:not(.with-furi) ruby {display:contents}
+#homeReadingSentence:not(.with-furi) rt {display:none}
+#homeReadingSentence.with-furi {white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:2.45}
+#homeReadingSentence.with-furi ruby {ruby-position:over;ruby-align:center;ruby-overhang:none;white-space:nowrap}
+#homeReadingSentence rt {font:500 .69em/1.1 var(--f-rt);padding-block-end:.5em;color:var(--fg-2)}
 #homeSentenceToggle {align-self:start;flex:none;display:grid;place-items:center;width:32px;height:44px;padding:0;border:0;background:transparent;color:var(--fg-2);cursor:pointer}
 #homeSentenceToggle::before {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 #homeSentenceToggle[aria-expanded="true"]::before {transform:rotate(225deg)}
