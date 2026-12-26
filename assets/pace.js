@@ -1,5 +1,5 @@
 /* 네 줄씩 읽고 마지막 줄을 구별한다. 각 묶음 끝의 두 표현은 오답 보기다. */
-window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
+window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKey, goHome, keepAwake) {
   'use strict';
   var sets = [
     { title: '밤 기차', groups: [
@@ -128,7 +128,8 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
   song.value = sets[saved.song] && sets[saved.song].groups ? saved.song : '0';
 
   function save() {
-    lsSet(key, { song: song.value, tempo: tempo, script: script, tick: ticking, flow: flow.checked });
+    lsSet(key, { song: routine ? free.song : song.value, tempo: tempo, script: routine ? free.script : script,
+      tick: ticking, flow: routine ? free.flow : flow.checked });
   }
   function targets(set, text) {
     var words = text.split(' ');
@@ -181,6 +182,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
     }
   }
   function creditLine() {
+    if (routine) routine.lines++;
     var latest = lsGet(progressKey, done) || {};
     targets(sets[song.value], convert(passage()[line])).forEach(function (item) {
       if (goals.indexOf(item) >= 0 || english[item]) latest[item] = true;
@@ -253,6 +255,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
     $('paceHint').textContent = hint;
     var preview = line < 3 ? passage()[line + 1] : '';
     if (flow.checked && line === 3 && group < 2) preview = sets[song.value].groups[group + 1][0];
+    if (routine && !preview) preview = sets[(song.selectedIndex + 1) % sets.length].groups[0][0];
     next.textContent = convert(preview);
     $('paceCount').textContent = (group * 4 + line + 1) + ' / 12줄';
     $('paceProgress').value = group * 4 + line;
@@ -281,6 +284,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
     }
     repeat.hidden = phase === 'ready' || phase === 'quiz';
     repeat.textContent = phase === 'end' ? '처음부터' : phase === 'answer' && tempo > 60 ? '느리게 다시' : '구간 다시';
+    $('paceTick').disabled = !!routine && !settings.tts;
     $('paceTick').setAttribute('aria-pressed', String(ticking && settings.tts));
     $('paceBpm').textContent = tempo + ' BPM';
     $('paceDown').disabled = tempo === 60;
@@ -300,8 +304,10 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
     showLine();
     controls();
   }
-  function open() {
+  function open(daily) {
+    leave();
     switchMode('lines');
+    if (daily && deck.length) { openRoutine(); return; }
     done = lsGet(progressKey, {}) || {};
     refreshProgress();
     score = group = questions = 0;
@@ -310,6 +316,16 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
     play.focus({preventScroll:true});
   }
   function pause() {
+    pauseContent();
+    if (routine && running) {
+      running = false;
+      keepAwake(false);
+      cancelAnimationFrame(routineFrame);
+      saveRoutine();
+      paintRoutine();
+    }
+  }
+  function pauseContent() {
     interruptCheck();
     if (phase !== 'run') return;
     cancelAnimationFrame(frame);
@@ -403,8 +419,11 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
       creditLine();
       if (line === 3) {
         if (!flow.checked) { quiz(); return; }
-        if (group === 2) { finish(); return; }
-        group++;
+        if (group === 2) {
+          if (!routine) { finish(); return; }
+          song.selectedIndex = (song.selectedIndex + 1) % sets.length;
+          group = 0;
+        } else group++;
         line = 0;
       } else line++;
       elapsed -= length;
@@ -434,9 +453,10 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
     save();
     controls();
     updateRecord();
-    if (mode !== 'lines') checkIntro();
+    if (mode !== 'lines' && !routine) checkIntro();
   }
   play.onclick = function () {
+    if (routine) { toggleRoutine(); return; }
     if (phase === 'run') { pause(); return; }
     if (phase === 'end') {
       if (song.selectedIndex === sets.length - 1 && missing) {
@@ -537,7 +557,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
     $('speedRule').textContent = '같은 글자를 두 번 연속 맞히면 통과해요. 한 문제에 3초씩, 줄 재생은 제외해요.';
     $('weakList').hidden = !weak.length;
     $('weakList').textContent = '헷갈림  ·  ' + weak.slice(0, 16).join('  ') + (weak.length > 16 ? ' …' : '');
-    $('pacePlan').textContent = tempo + ' BPM 통과 ' + passed + '/' + deck.length + ' · 헷갈림 ' + weak.length + '개';
+    $('paceStats').textContent = tempo + ' BPM 통과 ' + passed + '/' + deck.length + ' · 헷갈림 ' + weak.length + '개';
   }
   function recordAnswer(ch, correct) {
     record = lsGet(checkKey, {}) || {};
@@ -547,8 +567,9 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
       item.best = Math.max(item.best || 0, pair);
       item.last = tempo;
       if (pair >= tempo) item.weak = false;
+      if (item.missed && item.missed < todayKey()) delete item.missed;
     } else {
-      item = { weak:true, last:0, best:0 };
+      item = { weak:true, last:0, best:0, missed:todayKey() };
     }
     record[ch] = item;
     lsSet(checkKey, record);
@@ -556,7 +577,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
   }
   function switchMode(nextMode) {
     if (mode === nextMode) { updateRecord(); return; }
-    pause();
+    pauseContent();
     closeHint();
     mode = nextMode;
     var lines = mode === 'lines';
@@ -612,9 +633,13 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
   }
   function pickTarget() {
     function fresh(ch) { return recent.indexOf(ch) < 0; }
+    if (routine) {
+      var review = reviewTarget(fresh);
+      if (review) return review;
+    }
     var retry = weak.filter(fresh);
     if (retry.length) return retry[Math.floor(Math.random() * retry.length)];
-    if (mode === 'weak') return weak.length === 1 ? weak[0] : weak.filter(function (ch) { return ch !== target; })[0];
+    if (mode === 'weak' && weak.length) return weak.length === 1 ? weak[0] : weak.filter(function (ch) { return ch !== target; })[0];
     var pool = deck.filter(fresh);
     var pending = pool.filter(function (ch) { return !record[ch] || !(record[ch].best >= tempo); });
     var once = pending.filter(function (ch) { return record[ch] && record[ch].last >= tempo; });
@@ -657,7 +682,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
   }
   function startCheck() {
     updateRecord();
-    if (mode === 'weak' && !weak.length) { switchMode('all'); return; }
+    if (!routine && mode === 'weak' && !weak.length) { switchMode('all'); return; }
     if (checkPhase === 'result') checkIntro();
     $('stage').scrollTop = 0;
     target = pickTarget();
@@ -666,7 +691,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
     trio.splice(slot, 0, target);
     checkPhase = 'flash';
     checkControls(true);
-    $('speedCount').textContent = (trials + 1) + ' / 10';
+    $('speedCount').textContent = routine ? (due(target) ? '지난 복습' : '문제 ' + (routine.total[step] + 1)) : (trials + 1) + ' / 10';
     $('speedTime').textContent = tempo + ' BPM';
     prompt.textContent = '왼쪽부터 읽으세요';
     message.textContent = '';
@@ -708,7 +733,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
     recordAnswer(target, correct);
     recent.push(target);
     if (recent.length > 2) recent.shift();
-    var finished = trials === 10 || (mode === 'weak' && !weak.length);
+    var finished = !routine && (trials === 10 || (mode === 'weak' && !weak.length));
     checkPhase = finished ? 'result' : 'feedback';
     checkControls(false);
     timer.value = 0;
@@ -719,11 +744,25 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
     message.textContent = detail + (correct ? (record[target].best >= tempo ? '  ✓ 통과' : '  ·  한 번 더 맞히면 통과') : '  ·  헷갈림에 추가');
     $('speedTime').textContent = late ? '3초' : ((limit - remaining) / 1000).toFixed(2) + '초';
     $('speedCount').textContent = (finished ? '결과 ' : '') + correctCount + ' / ' + trials + ' 정답';
+    if (routine) {
+      routine.total[step]++;
+      if (correct) routine.right[step]++;
+      if (routine.seen.indexOf(target) < 0) routine.seen.push(target);
+      if (step === 2) routine.reviewed[target] = (routine.reviewed[target] || 0) + 1;
+      $('speedCount').textContent = routine.right[step] + ' / ' + routine.total[step] + ' 정답';
+      action.hidden = true;
+      nextAt = routine.ms + (correct ? 1080 : 1900);
+      saveRoutine();
+      if (late) pause();
+      return;
+    }
     action.textContent = finished ? (mode === 'weak' && !weak.length ? '전체 가나 확인' : '한 번 더') : '다음 문제';
     action.focus({preventScroll:true});
   }
   function initCheck() {
     if (!deck.length) {
+      $('pacePlan').textContent = '다음 줄을 보며 박자에 맞춰 읽어요';
+      $('paceDaily').hidden = true;
       $('paceModes').hidden = $('speedRecord').hidden = true;
       return;
     }
@@ -741,7 +780,204 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana) {
       }
     });
   }
+  /* 오늘의 속독은 자유 연습의 재생기와 채점을 공유한다. 진행 시간은 화면을 보는 동안만 센다. */
+  var routineKey = 'jlpt.pace.routine.v1', daysKey = 'jlpt.pace.days.v1';
+  var routine, free, running, routineFrame, previous, nextAt, step, lastSecond;
+  var bounds = [0, 300000, 480000, 600000];
+  var parts = $('routineSteps').children;
+  function timeText(ms) {
+    var seconds = Math.ceil(ms / 1000);
+    return Math.floor(seconds / 60) + ':' + ('0' + seconds % 60).slice(-2);
+  }
+  function practiced(day) {
+    return (lsGet(daysKey, []) || []).indexOf(day) >= 0;
+  }
+  function due(ch) {
+    var item = record[ch];
+    return item && item.missed && item.missed < (routine ? routine.day : todayKey());
+  }
+  function routineHome() {
+    if (!deck.length) return;
+    updateRecord();
+    var last = lsGet(routineKey, null);
+    var count = deck.filter(due).length;
+    var label = '오늘의 속독 10분';
+    var plan = count ? '지난 복습 ' + count + '개 · 오늘 다시 확인해요' : '줄 읽기 5분 · 속도 확인 3분 · 복습 2분';
+    if (last && last.day === todayKey()) {
+      var complete = last.ms >= bounds[3];
+      label = complete ? '오늘 결과 보기' : '속독 이어하기';
+      plan = complete ? '오늘의 속독 10분 완료' :
+        '오늘의 속독 · ' + timeText(bounds[3] - last.ms) + ' 남음';
+    }
+    $('paceDaily').textContent = label;
+    $('pacePlan').textContent = plan;
+  }
+  function saveRoutine() {
+    if (step === 0) {
+      routine.song = song.selectedIndex;
+      routine.row = group * 4 + line;
+    }
+    lsSet(routineKey, routine);
+  }
+  function leave() {
+    pause();
+    if (!routine) return;
+    song.value = free.song;
+    flow.checked = free.flow;
+    script = free.script;
+    routine = null;
+    $('pace').removeAttribute('data-routine');
+    $('routineHead').hidden = $('routineResult').hidden = true;
+    switchMode('lines');
+  }
+  function openRoutine() {
+    var day = todayKey(), last = lsGet(routineKey, null);
+    if (last && (!sets[last.song] || !(last.row >= 0 && last.row < 12) ||
+        !(last.ms >= 0 && last.ms <= bounds[3]) || !last.total || !last.right || !last.seen || !last.reviewed)) last = null;
+    free = { song:song.value, flow:flow.checked, script:script };
+    routine = last && last.day === day ? last : {
+      day:day, ms:0, song:last ? (last.song + 1) % sets.length : 0, row:0, lines:0,
+      total:[0,0,0], right:[0,0,0], seen:[], reviewed:{}
+    };
+    $('pace').dataset.routine = 'active';
+    $('routineHead').hidden = false;
+    flow.checked = true;
+    script = 'mix';
+    song.selectedIndex = routine.song;
+    group = Math.floor(routine.row / 4);
+    prepare();
+    line = routine.row % 4;
+    showLine();
+    step = -1;
+    resumeRoutine();
+  }
+  function paintRoutine() {
+    var over = step === 3;
+    $('routineClock').textContent = over ? '10분 완료' : timeText(bounds[3] - routine.ms) + ' 남음';
+    $('routinePause').hidden = over || step === 0;
+    $('routinePause').textContent = running ? '일시정지' : '계속하기';
+    for (var i = 0; i < 3; i++) {
+      parts[i].classList.toggle('past', step > i);
+      if (step === i) parts[i].setAttribute('aria-current', 'step');
+      else parts[i].removeAttribute('aria-current');
+      parts[i].querySelector('progress').value = Math.max(0, routine.ms - bounds[i]) / 1000;
+    }
+    var note = '';
+    if (!over) {
+      if (!running) note = '시간이 멈췄어요. 준비되면 이어서 하세요.';
+      else if (step === 0) note = sets[song.value].title + '  ·  모르는 글자를 누르면 발음이 보여요.';
+      else if (step === 1) note = '세 칸을 읽고 가려진 칸의 발음을 고르세요.';
+      else note = weak.length ? '헷갈린 글자부터 소리의 위치를 찾아보세요.' : '남은 시간은 오늘 읽은 글자로 복습해요.';
+    }
+    if ($('routineNote').textContent !== note) $('routineNote').textContent = note;
+    $('routineNote').hidden = over;
+  }
+  function reviewTarget(fresh) {
+    // 어제 틀렸다가 통과한 글자도 새 글자보다 먼저 한 번 더 묻는다.
+    var overdue = deck.filter(due);
+    if (overdue.length) {
+      overdue.sort(function (a, b) { return record[a].missed.localeCompare(record[b].missed); });
+      return overdue[0];
+    }
+    if (step !== 2) return null;
+    var trouble = deck.filter(function (ch) { return record[ch] && record[ch].missed === routine.day; });
+    var first = trouble.filter(function (ch) { return !routine.reviewed[ch]; });
+    var pool = first.length ? first : weak;
+    if (!pool.length) {
+      // 모두 맞혔다면 오늘 연습한 글자를 섞되, 헷갈렸던 글자는 조금 더 자주 복습한다.
+      pool = routine.seen.concat(trouble, trouble);
+    }
+    if (!pool.length) return null;
+    var others = pool.filter(fresh);
+    if (others.length) pool = others;
+    else if (pool.length > 1 && pool.some(function (ch) { return ch !== target; })) {
+      pool = pool.filter(function (ch) { return ch !== target; });
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  function endRoutine() {
+    running = false;
+    keepAwake(false);
+    pauseContent();
+    var days = lsGet(daysKey, []) || [];
+    if (days.indexOf(routine.day) < 0) lsSet(daysKey, days.concat(routine.day).slice(-7));
+    $('pace').dataset.routine = 'done';
+    $('routineResult').hidden = false;
+    $('routineLines').textContent = routine.lines + '줄';
+    $('routineScore').textContent = routine.right[1] + ' / ' + routine.total[1];
+    $('routineReview').textContent = routine.right[2] + ' / ' + routine.total[2];
+    var again = deck.filter(function (ch) { return record[ch] && record[ch].missed; });
+    $('routineTomorrow').textContent = again.length ? '다음 속독에서 다시 만날 글자 ' + again.length + '개' : '내일은 새 글로 시작해요.';
+    $('routineKana').textContent = again.join('  ');
+    $('routineDone').focus({preventScroll:true});
+  }
+  function beginStep(index) {
+    step = index;
+    $('stage').scrollTop = 0;
+    if (step === 0) {
+      start();
+    } else if (step === 3) {
+      endRoutine();
+    } else {
+      switchMode(step === 1 ? 'all' : 'weak');
+      checkPhase = 'intro';
+      checkControls(false);
+      action.hidden = true;
+      flash.textContent = '';
+      timer.value = 0;
+      $('speedCount').textContent = step === 1 ? '속도 확인' : '헷갈림 복습';
+      $('speedTime').textContent = step === 1 ? '3분' : '2분';
+      prompt.textContent = step === 1 ? '어떤 소리였나요?' : '몇 번째 소리였나요?';
+      message.textContent = step === 1 ? '세 칸이 사라지면 한 칸의 발음을 고르세요.' : '물어본 소리가 있던 자리를 고르세요.';
+      nextAt = routine.ms + 2600;
+    }
+    saveRoutine();
+    paintRoutine();
+  }
+  function resumeRoutine() {
+    if (routine.day !== todayKey()) { goHome(); return; }
+    running = true;
+    previous = performance.now();
+    lastSecond = -1;
+    beginStep(routine.ms >= bounds[3] ? 3 : routine.ms >= bounds[2] ? 2 : routine.ms >= bounds[1] ? 1 : 0);
+    if (running) {
+      keepAwake(true);
+      routineFrame = requestAnimationFrame(runRoutine);
+    }
+  }
+  function runRoutine(time) {
+    if (!running) return;
+    // 절전이나 장시간 화면 정지 후 건너뛴 시간으로 학습을 완료하지 않는다.
+    if (document.hidden || time - previous > 2000) { pause(); return; }
+    routine.ms = Math.min(bounds[3], routine.ms + Math.max(0, time - previous));
+    previous = time;
+    if (routine.ms >= bounds[step + 1]) {
+      if (step === 0) saveRoutine();
+      beginStep(step + 1);
+      if (!running) return;
+    }
+    var second = Math.floor(routine.ms / 1000);
+    if (second !== lastSecond) {
+      if (routine.day !== todayKey()) { goHome(); return; }
+      lastSecond = second;
+      paintRoutine();
+      if (second % 5 === 0) saveRoutine();
+    }
+    if (step && routine.ms >= nextAt && (checkPhase === 'intro' || checkPhase === 'feedback')) {
+      // 새 문제에 답할 시간이 모두 남아 있을 때만 시작한다.
+      if (bounds[step + 1] - routine.ms >= 90000 / tempo + limit + 300) startCheck();
+    }
+    routineFrame = requestAnimationFrame(runRoutine);
+  }
+  function toggleRoutine() {
+    if (running) pause();
+    else resumeRoutine();
+  }
+  $('routinePause').onclick = toggleRoutine;
+  $('routineHome').onclick = goHome;
+  $('routineFree').onclick = function () { open(false); $('stage').scrollTop = 0; };
+
   initCheck();
   refreshProgress();
-  return { open: open, pause: pause };
+  return { open: open, pause: pause, leave: leave, home: routineHome, practiced: practiced };
 };

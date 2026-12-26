@@ -1108,7 +1108,7 @@
 
     artSrc.textContent = '';
     if (w.original) {
-      artSrc.textContent = '낱말 창작 독본 · 일본어 학습을 위해 쓴 가상 기사';
+      artSrc.textContent = '요미텐 창작 독본 · 일본어 학습을 위해 쓴 가상 기사';
     } else {
       var a = document.createElement('a');
       a.href = w.u; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -1324,7 +1324,7 @@
       home.hidden = card.hidden = empty.hidden = summary.hidden = true;
       paintChrome(); return;
     }
-    pace.pause();
+    pace.leave();
     if (screen === 'daily') {
       home.hidden = card.hidden = empty.hidden = summary.hidden = true;
       paintChrome(); paintDaily(); return;
@@ -2096,12 +2096,19 @@
   }
 
   /* ---------------- 화면 절전 방지 ---------------- */
-  var wl = null;
+  var wl = null, routineAwake = false;
+  function keepRoutineAwake(active) {
+    routineAwake = active;
+    if (active) lockScreen();
+    else if (!playing) releaseScreen();
+  }
   function lockScreen() {
-    if (!('wakeLock' in navigator) || wl || !playing || document.hidden) return;
+    if (!('wakeLock' in navigator) || wl || (!playing && !routineAwake) || document.hidden) return;
     try {
       navigator.wakeLock.request('screen').then(function (s) {
-        wl = s; s.addEventListener('release', function () { wl = null; });
+        if (wl || (!playing && !routineAwake) || document.hidden) { s.release(); return; }
+        wl = s;
+        s.addEventListener('release', function () { if (wl === s) wl = null; });
       })['catch'](function () {});
     } catch (e) {}
   }
@@ -2578,14 +2585,16 @@
   each($('pickRows').children, function (b) {
     b.onclick = function () { if (!b.disabled) enterMode(b.dataset.go); };
   });
-  var pace = window.createPace($, lsGet, lsSet, shuffled, S, KANA);
-  $('paceOpen').onclick = function () {
+  var pace = window.createPace($, lsGet, lsSet, shuffled, S, KANA, todayKey, goHome, keepRoutineAwake);
+  function enterPace(daily) {
     if (document.documentElement.dataset.busy === '1') return;
     screen = 'pace';
     stage.scrollTop = 0;
     paint();
-    pace.open();
-  };
+    pace.open(daily);
+  }
+  $('paceOpen').onclick = function () { enterPace(false); };
+  $('paceDaily').onclick = function () { enterPace(true); };
   $('btnHome').onclick = goHome;
   $('btnMark').onclick = goHome;
 
@@ -2916,6 +2925,7 @@
   }
   var homeDayTimer;
   function dailyHome() {
+    pace.home();
     var lv = courseLevel(), stats = levelStats(lv), now = new Date(), day = todayKey();
     var session = journal.session, currentDay = session && session.day === day;
     var plan = stats.due ? '복습할 단어 ' + stats.due + '개' : '오늘 예정된 복습이 없어요';
@@ -2938,7 +2948,7 @@
     week.textContent = '';
     for (var i = 6; i >= 0; i--) {
       var date = new Date(now); date.setDate(now.getDate() - i);
-      var practiced = !!(journal.days && journal.days[dayKey(date)]);
+      var practiced = !!(journal.days && journal.days[dayKey(date)]) || pace.practiced(dayKey(date));
       var stamp = document.createElement('span');
       stamp.className = (practiced ? 'practiced ' : '') + (i === 0 ? 'today' : '');
       var symbol = document.createElement('i'); symbol.textContent = practiced ? '✓' : '·';

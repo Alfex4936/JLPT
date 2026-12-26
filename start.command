@@ -27,7 +27,7 @@ if [ -z "$PORT" ]; then
   exit 1
 fi
 
-echo "JLPT 낱말 셔플"
+echo "요미텐 · 매일 10분 일본어"
 echo "  http://127.0.0.1:$PORT/"
 echo "  이 창을 닫거나 Control-C 를 누르면 서버가 종료됩니다."
 echo

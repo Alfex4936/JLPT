@@ -1080,9 +1080,8 @@ body.idle .art-jp{cursor:none}
 }
 .topbar {background:var(--bg-elev);border-bottom:1px solid var(--line);padding-inline:clamp(16px,5vw,96px);min-height:60px}
 .mark {align-items:center;gap:.65rem}
-.mark .brand-sign {width:32px;height:32px;border-radius:7px 7px 2px 7px;background:var(--ink);color:#fff8de;
-  display:grid;place-items:center;font:600 24px/1 "Klee One",serif}
-.mark b {font-size:1.18rem;letter-spacing:-.06em;color:var(--fg)}
+.mark .brand-sign {width:34px;height:34px;display:block}
+.mark b {font:800 1.23rem/1.2 var(--f-ui);letter-spacing:-.06em;color:var(--fg)}
 .mark span {border-left:1px solid var(--line);padding-left:.7rem;color:var(--fg-3);font-size:.78rem}
 .topbar .btn {border-radius:8px}
 :root[data-screen="home"] .stage,:root[data-screen="daily"] .stage {display:block;overflow:auto;padding:0 5vw}
@@ -1666,7 +1665,6 @@ progress::-moz-progress-bar {background:var(--accent)}
 
 /* 학습 지면과 조작부 */
 .topbar {border-color:var(--line-soft);padding-block:9px}
-.mark .brand-sign {border-radius:11px 11px 3px 11px}
 .topbar .btn-quiet:hover {background:var(--bg-sunk);border-color:transparent}
 .home-reading,.lesson,.summary,.art-body,.card:not(.is-read):not(.is-drill),.sheet {
   border-color:var(--line-soft);border-radius:20px;box-shadow:var(--paper-shadow)
@@ -1919,4 +1917,83 @@ progress::-moz-progress-bar {background:var(--accent)}
   #pace:has(#speedCheck:not([hidden])) {margin-top:6px}
   #speedCheck .pace-scene {padding-block:6px}
   #speedTimer {margin-top:6px}
+}
+
+/* 오늘의 속독 */
+.pace-entry {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:22px}
+.pace-entry .start {margin:0;background:#ffe2a4;color:#142442}
+#paceOpen {border:1px solid #ffffff70;border-radius:12px;background:#071b44be;color:white;min-height:44px;padding:8px 14px;font:600 .88rem var(--f-ui);cursor:pointer}
+#paceOpen:hover {background:#1d3971}
+#pace[data-routine] :is(.pace-head,#paceModes,#paceRepeat,.pace-script,.pace-footer label,#paceExposure,#speedAction,#weakList),
+#pace[data-routine=done] :is(#speedCheck,#pacePractice,.pace-mixer,#speedRecord),
+#pace[data-routine=active]:has(#speedCheck:not([hidden])) .pace-mixer {display:none}
+#pace[data-routine] .pace-mixer {justify-content:center}
+#pace[data-routine] .pace-footer {display:none}
+.routine-top {display:flex;align-items:center;gap:14px;min-height:42px}
+#routineTitle {font-size:clamp(1.05rem,2.2vw,1.7rem);letter-spacing:-.05em}
+#routineClock {font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent);margin-left:auto}
+#routinePause {min-height:42px;font-weight:650}
+#routineSteps {list-style:none;padding:0;display:grid;grid-template-columns:5fr 3fr 2fr;gap:12px;margin:14px 0 8px}
+#routineSteps li {font-size:.9rem;font-weight:600;color:var(--fg-2)}
+#routineSteps li[aria-current] {color:var(--accent);font-weight:800}
+#routineSteps .past::before {content:'✓ ';color:var(--accent)}
+#routineSteps small {margin-left:3px;font-weight:500}
+#routineSteps progress {display:block;width:100%;height:6px;margin-top:9px}
+#routineNote {font-size:.91rem;color:var(--fg-2);margin:12px 0 18px;word-break:keep-all}
+#routineResult {text-align:center;margin:24px 0;justify-content:center}
+#routineDone {font-size:clamp(1.35rem,3vw,2rem);outline:0}
+#routineResult dl {margin:24px auto;display:flex;width:min(100%,540px)}
+#routineResult dl div {flex:1}
+#routineResult dl div+div {border-left:1px solid #ffffff55}
+#routineResult dt {font-size:.9rem;color:#dbe8ff}
+#routineResult dd {margin:4px 0;font-size:clamp(1rem,2.2vw,1.55rem);font-weight:700}
+#routineTomorrow {color:#ffdf9e;font-size:.95rem}
+#routineKana {margin-top:7px;font:500 1.2rem/1.8 var(--f-jp);word-spacing:.3em}
+#routineResult .btn {min-height:44px;background:#102a57;color:white;border-color:#b9cced}
+#routineResult .start {background:#ffe1a0;color:#142442}
+#routineResult .pace-actions {margin-bottom:0}
+@media(max-width:620px) {
+  .pace-entry {gap:8px;margin-top:14px}
+  .pace-entry .start,#paceOpen {font-size:.82rem;padding:10px 12px}
+  .pace-entry .start::after {margin-left:8px}
+  .routine-top {gap:6px}
+  #routineTitle {font-size:1rem}
+  #routineClock {font-size:.83rem}
+  #routinePause {font-size:.78rem;padding-inline:8px}
+  #routineSteps {grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}
+  #routineSteps li,#routineNote {font-size:.79rem}
+  #routineNote {margin:9px 0 12px}
+  #routineResult dt {font-size:.78rem}
+}
+@media(max-height:510px) {
+  #routineNote,#routineSteps small {display:none}
+  #routineSteps {margin:0 0 6px}
+  #routineSteps li {font-size:.75rem}
+  #routineSteps progress {margin-top:3px;height:4px}
+  #routinePause,.routine-top {min-height:32px}
+  #routineTitle {font-size:1rem}
+}
+#paceStats {letter-spacing:0;text-shadow:0 1px 4px #071b44,0 0 10px #071b44}
+.night::before {background:linear-gradient(90deg,#061741e8 0%,#071d4fb8 42%,transparent 90%),linear-gradient(#071b4438,transparent 60%)}
+#pace[data-routine] #paceTick:disabled {display:none}
+#pace[data-routine] #speedCheck .pace-actions:has(#speedSkip[hidden]) {margin:0}
+#routineClock {white-space:nowrap}
+@media(max-width:365px) {
+  #routineTitle {font-size:.92rem}
+  #routineSteps small {margin:0}
+  #routinePause {min-height:40px}
+  #routineSteps .past::before {content:'✓'}
+}
+@media(max-height:510px) {
+  #routineResult {margin:8px 0;padding:8px 16px}
+  #routineResult dl {margin:8px auto}
+  #routineKana {margin-top:2px;line-height:1.45}
+  #routineDone {font-size:1.25rem}
+  #pace[data-routine] #pacePractice .pace-scene {min-height:118px}
+  #pace[data-routine] .pace-mixer {padding:5px}
+  #pace[data-routine] #pacePlay {min-height:44px}
+}
+@media(max-height:400px) {
+  #pace[data-routine] #speedCheck .pace-scene {min-height:110px}
+  #pace[data-routine] #speedCheck .pace-actions {margin:4px 0}
 }
