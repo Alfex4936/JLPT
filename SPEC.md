@@ -269,3 +269,15 @@ window.JLPT_READING = {
 - 어휘를 먼저 회상한 뒤 답을 확인하도록 했다. 첫 응답을 따로 저장하고, 그날 틀린 항목만 다시 풀 수 있다. [외국어 어휘 인출 실험](https://pubmed.ncbi.nlm.nih.gov/18276894/) · [오류와 교정 피드백 연구 검토](https://doi.org/10.1146/annurev-psych-010416-044022)
 - 관련 정보를 가깝게 두는 원칙을 참고해 오답 글자·로마자·한글 읽기를 한 줄에 묶었다. 공간 근접성 메타분석은 주로 도해와 설명을 다루므로 이 앱에서 같은 효과 크기를 기대한다고 단정할 수 없다. [공간 근접성과 분할 주의 메타분석](https://eric.ed.gov/?id=EJ1186641)
 - 방향 전환 235ms는 읽던 자리를 놓치지 않도록 선택한 디자인 값이다. 문장이나 뜻이 먼저 바뀌고 입력은 즉시 가능하다. 시스템에서 모션 감소를 설정하면 이동·흔들림·막대 출현 효과를 끈다. [W3C 상호작용 애니메이션](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html)
+
+### 가라오케 속독과 학습 화면 개편
+
+`pace`는 홈에서 여는 독립 화면이다. `assets/pace.js`에 연습용 창작 글과 문장 구별 보기를 넣었다. 1박에 두 모라를 진행하며 홀수 모라 다음에는 반 박자를 쉰다. 도움말을 열거나 탭을 숨기면 일시정지한다. `jlpt.pace.v1`에 글 번호, BPM, 표기 종류, 박자음, 12줄 연속 여부를 저장한다. `jlpt.pace.progress.v1`은 끝까지 표시한 줄의 모라와 영어 표기를 저장한다. 단일 문자 모드에서 변환된 표기만 기록하며 원래 글자와 두 번 세지 않는다. 전체 완료 조건은 가나 덱 244개와 보충 문자 30개, 영어 표기 48개다.
+
+| 화면 | 적용한 구성 | Dribbble 참고 |
+|---|---|---|
+| 홈 | 두 연습을 나란히 두고 최근 7일과 급수 진도를 한 줄로 묶는다. | [Language Learning Dashboard](https://dribbble.com/shots/26167733-Language-Learning-Dashboard) · [LinguaLab](https://dribbble.com/shots/27952362-LinguaLab-Language-Learning-Dashboard-UI-Design) · [Learnio](https://dribbble.com/shots/27699413-Language-Learning-Dashboard-Learnio) |
+| 가라오케 속독 | 현재 줄과 다음 줄을 동시에 보여주고 읽는 위치를 밑줄로 구분한다. | [Music Streaming & Karaoke](https://dribbble.com/shots/27508979-Music-Streaming-Karaoke-Mobile-App-UI-Design) · [Verse](https://dribbble.com/shots/24478745-Verse-Music-Lyrics-App) · [Synced Lyrics](https://dribbble.com/shots/27958388-AI-Karaoke-App-Synced-Lyrics-Pitch-Feedback-UI) |
+| 일일 학습·단어·한자·가나 | 문제와 응답, 예시를 분리하고 모바일 재생 조작부를 압축한다. | [Kanji Study](https://dribbble.com/shots/22487908-Kanji-Study-Flashcards) · [Vocabulary Flashcard](https://dribbble.com/shots/18244126-Vocabulary-flashcard-app) · [Lesson Path](https://dribbble.com/shots/27999680-Language-Learning-App-UI-Lesson-Path-Flashcards-Streak) |
+| 읽기 | 현재 문장과 다음 문장의 명도와 크기에 차이를 둔다. | [Reading Mobile](https://dribbble.com/shots/26041969-Reading-Mobile-App-UI-Design) · [Mobile Reading](https://dribbble.com/shots/27526137-Mobile-Reading-App) · [CozyChapter](https://dribbble.com/shots/27186947-CozyChapter-Book-Reader-Mobile-App) |
+| 설정·도움말 | 선택한 분류를 구별하고 각 영역의 제목에 같은 색을 사용한다. | [Smart Set](https://dribbble.com/shots/26309167-Smart-Set-Clean-Settings-UI-with-Dark-Theme) · [Settings UI](https://dribbble.com/shots/24911263-Settings-UI-Design) · [Light & Dark](https://dribbble.com/shots/27001062--Settings-UI-Light-Dark-Mode-Exploration) |

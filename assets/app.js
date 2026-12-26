@@ -1319,6 +1319,12 @@
     document.documentElement.dataset.screen = screen;
     document.documentElement.dataset.mode = S.set;
     $('daily').hidden = screen !== 'daily';
+    $('pace').hidden = screen !== 'pace';
+    if (screen === 'pace') {
+      home.hidden = card.hidden = empty.hidden = summary.hidden = true;
+      paintChrome(); return;
+    }
+    pace.pause();
     if (screen === 'daily') {
       home.hidden = card.hidden = empty.hidden = summary.hidden = true;
       paintChrome(); paintDaily(); return;
@@ -1467,7 +1473,7 @@
   function paintChrome() {
     var w = current(), kana = S.set === 'kana', reading = S.set === 'reading';
     var atHome = screen === 'home', atDone = screen === 'done';
-    var inLesson = screen === 'daily';
+    var inLesson = screen === 'daily' || screen === 'pace';
     $('btnSet').hidden = inLesson;
     dock.hidden = atHome || atDone || inLesson;       // 정리 화면에는 조작할 카드가 없다
     $('btnHome').hidden = atHome;
@@ -2205,11 +2211,12 @@
   };
   function openHelp(v) {
     if ((help.dataset.open === '1') === v) return;
+    if (screen === 'pace' && v) pace.pause();
     if (screen === 'daily') { if (v) pauseDaily(); else resumeDaily(); }
     $('app').inert = v;
     help.dataset.open = v ? '1' : '0';
     if (v) {
-      var section = screen === 'daily' || screen === 'home' ? 'daily' : S.set === 'kanji' || S.set === 'words' ? 'study' : S.set;
+      var section = screen === 'pace' ? 'pace' : screen === 'daily' || screen === 'home' ? 'daily' : S.set === 'kanji' || S.set === 'words' ? 'study' : S.set;
       each(help.querySelectorAll('details'), function (el) { el.open = el.dataset.help === section; });
       document.body.classList.remove('idle'); $('btnHelpClose').focus();
     } else { $('btnHelp').focus(); wake(); focusDrill(); }
@@ -2242,7 +2249,7 @@
     var digit = /^[0-9]$/.test(raw) ? raw
       : (/^(Digit|Numpad)[0-9]$/.test(e.code || '') ? e.code.slice(-1) : '');
 
-    if (screen === 'daily') {
+    if (screen === 'daily' || screen === 'pace') {
       if (letter === 'h') goHome();
       else if (raw === '?') openHelp(true);
       else if (letter === 'f') toggleFs();
@@ -2571,6 +2578,14 @@
   each($('pickRows').children, function (b) {
     b.onclick = function () { if (!b.disabled) enterMode(b.dataset.go); };
   });
+  var pace = window.createPace($, lsGet, lsSet, shuffled, S, KANA);
+  $('paceOpen').onclick = function () {
+    if (document.documentElement.dataset.busy === '1') return;
+    screen = 'pace';
+    stage.scrollTop = 0;
+    paint();
+    pace.open();
+  };
   $('btnHome').onclick = goHome;
   $('btnMark').onclick = goHome;
 
