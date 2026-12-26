@@ -1997,3 +1997,9 @@ progress::-moz-progress-bar {background:var(--accent)}
   #pace[data-routine] #speedCheck .pace-scene {min-height:110px}
   #pace[data-routine] #speedCheck .pace-actions {margin:4px 0}
 }
+#pace[data-routine] .pace-tempo::before {content:'자동';color:var(--accent);font-size:.85rem;font-weight:700}
+#routinePace {font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:8px}
+@media(max-height:510px) {
+  #routinePace {font-size:.84rem;margin-bottom:2px}
+  #routineResult dl {margin-block:5px}
+}

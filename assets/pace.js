@@ -112,7 +112,10 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
   var loanForms = Object.keys(english);
   var missing;
   var key = 'jlpt.pace.v1', saved = lsGet(key, {}) || {};
-  var tempo = saved.tempo >= 60 && saved.tempo <= 210 && saved.tempo % 10 === 0 ? Number(saved.tempo) : 100;
+  function validTempo(value) {
+    return value >= 60 && value <= 210 && value % 10 === 0;
+  }
+  var tempo = validTempo(saved.tempo) ? Number(saved.tempo) : 100;
   var script = ['hira', 'kata'].indexOf(saved.script) >= 0 ? saved.script : 'mix';
   var song = $('paceSong'), play = $('pacePlay'), repeat = $('paceRepeat');
   var now = $('paceNow'), next = $('paceNext'), choices = $('paceOptions');
@@ -128,7 +131,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
   song.value = sets[saved.song] && sets[saved.song].groups ? saved.song : '0';
 
   function save() {
-    lsSet(key, { song: routine ? free.song : song.value, tempo: tempo, script: routine ? free.script : script,
+    lsSet(key, { song: routine ? free.song : song.value, tempo: routine ? free.tempo : tempo, script: routine ? free.script : script,
       tick: ticking, flow: routine ? free.flow : flow.checked });
   }
   function targets(set, text) {
@@ -231,7 +234,10 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
             $('paceKorean').textContent = mora + '  ·  ' + pronunciation(mora, cell);
             $('paceKorean').hidden = false;
             var keyMora = deck.indexOf(mora) >= 0 ? mora : asScript(mora, 'kata');
-            if (deck.indexOf(keyMora) >= 0) recordAnswer(keyMora, false);
+            if (deck.indexOf(keyMora) >= 0) {
+              recordAnswer(keyMora, false);
+              if (routine) trackHint(keyMora);
+            }
           }
           controls();
         };
@@ -448,12 +454,52 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
     origin = performance.now();
     frame = requestAnimationFrame(advance);
   }
-  function changeTempo(delta) {
+  function changeTempo(delta, reason) {
+    var before = tempo;
     tempo = Math.max(60, Math.min(210, tempo + delta));
-    save();
+    if (routine) {
+      routine.tempo = tempo;
+      routine.samples = [];
+      routine.hints = [];
+      if (!reason) routine.ceiling = Math.min(210, tempo + 20);
+      if (before !== tempo) {
+        routine.change = (reason || '직접 조절') + ' · ' + before + ' → ' + tempo + ' BPM';
+        routine.showUntil = routine.ms + 4500;
+      }
+      saveRoutine();
+      paintRoutine();
+    } else save();
     controls();
     updateRecord();
     if (mode !== 'lines' && !routine) checkIntro();
+  }
+
+  // 한글 힌트를 여러 번 연 같은 글자는 한 번만 센다. 재생 자체는 승급 근거가 아니다.
+  function trackHint(ch) {
+    routine.hints = routine.hints.filter(function (hint) {
+      return hint.ch !== ch && routine.ms - hint.ms <= 30000;
+    });
+    routine.hints.push({ch:ch, ms:routine.ms});
+    if (routine.hints.length >= 3) changeTempo(-10, '힌트 3개');
+    else saveRoutine();
+  }
+  function adaptTempo(correct, responseMs) {
+    // 이번 문제는 기존 속도로 채점하고 다음 문제부터 새 속도를 적용한다.
+    var samples = routine.samples;
+    samples.push({ch:target, ok:correct, fast:correct && responseMs <= 2000});
+    var misses = samples.slice(-6).filter(function (s) { return !s.ok; }).length;
+    if (misses >= 3) {
+      changeTempo(-10, '오답 3개');
+      return;
+    }
+    // 마지막 위치 복습은 어려운 글자를 반복하므로 속도를 올리는 근거로 쓰지 않는다.
+    if (samples.length < 10) return;
+    var right = samples.filter(function (s) { return s.ok; });
+    var fast = right.filter(function (s) { return s.fast; });
+    var distinct = new Set(right.map(function (s) { return s.ch; }));
+    if (step === 1 && tempo < routine.ceiling && right.length >= 9 && fast.length >= 7 && distinct.size >= 4) {
+      changeTempo(10, right.length + '/10 정답');
+    } else samples.shift();
   }
   play.onclick = function () {
     if (routine) { toggleRoutine(); return; }
@@ -545,19 +591,22 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
     return kana && kana.i[form] ? soundLabel(form) : '발음 정보 없음';
   }
 
-  function updateRecord() {
+  function updateRecord(displayTempo) {
+    var bpm = displayTempo || tempo;
     record = lsGet(checkKey, {}) || {};
     weak = deck.filter(function (ch) { return record[ch] && record[ch].weak; });
-    var passed = deck.filter(function (ch) { return record[ch] && record[ch].best >= tempo; }).length;
+    var passed = deck.filter(function (ch) { return record[ch] && record[ch].best >= bpm; }).length;
     $('weakCount').textContent = weak.length;
-    $('speedLabel').textContent = tempo + ' BPM 통과';
+    $('speedLabel').textContent = bpm + ' BPM 통과';
     $('speedTotal').textContent = passed + ' / ' + deck.length;
     $('speedBar').max = deck.length || 1;
     $('speedBar').value = passed;
-    $('speedRule').textContent = '같은 글자를 두 번 연속 맞히면 통과해요. 한 문제에 3초씩, 줄 재생은 제외해요.';
+    $('speedRule').textContent = routine
+      ? '현재 속도 이상에서 두 번 연속 맞힌 글자만 세요. 속도가 올라가도 이전 통과 기록은 남아요.'
+      : '같은 글자를 두 번 연속 맞히면 통과해요. 한 문제에 3초씩, 줄 재생은 제외해요.';
     $('weakList').hidden = !weak.length;
     $('weakList').textContent = '헷갈림  ·  ' + weak.slice(0, 16).join('  ') + (weak.length > 16 ? ' …' : '');
-    $('paceStats').textContent = tempo + ' BPM 통과 ' + passed + '/' + deck.length + ' · 헷갈림 ' + weak.length + '개';
+    $('paceStats').textContent = '자동 ' + bpm + ' BPM 통과 ' + passed + '/' + deck.length + ' · 헷갈림 ' + weak.length + '개';
   }
   function recordAnswer(ch, correct) {
     record = lsGet(checkKey, {}) || {};
@@ -741,7 +790,8 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
     prompt.textContent = late ? '시간 초과' : correct ? '정답' : '다시 연습해요';
     var detail = target + '  ·  ' + soundLabel(target);
     if (ch && !correct && !late) detail = '내 답 ' + korean(ch) + '  →  ' + detail;
-    message.textContent = detail + (correct ? (record[target].best >= tempo ? '  ✓ 통과' : '  ·  한 번 더 맞히면 통과') : '  ·  헷갈림에 추가');
+    var passed = routine ? '  ✓ ' + tempo + ' BPM 통과' : '  ✓ 통과';
+    message.textContent = detail + (correct ? (record[target].best >= tempo ? passed : '  ·  한 번 더 맞히면 통과') : '  ·  헷갈림에 추가');
     $('speedTime').textContent = late ? '3초' : ((limit - remaining) / 1000).toFixed(2) + '초';
     $('speedCount').textContent = (finished ? '결과 ' : '') + correctCount + ' / ' + trials + ' 정답';
     if (routine) {
@@ -751,6 +801,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
       if (step === 2) routine.reviewed[target] = (routine.reviewed[target] || 0) + 1;
       $('speedCount').textContent = routine.right[step] + ' / ' + routine.total[step] + ' 정답';
       action.hidden = true;
+      adaptTempo(correct, limit - remaining);
       nextAt = routine.ms + (correct ? 1080 : 1900);
       saveRoutine();
       if (late) pause();
@@ -798,8 +849,8 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
   }
   function routineHome() {
     if (!deck.length) return;
-    updateRecord();
     var last = lsGet(routineKey, null);
+    updateRecord(last && validTempo(last.tempo) ? Number(last.tempo) : tempo);
     var count = deck.filter(due).length;
     var label = '오늘의 속독 10분';
     var plan = count ? '지난 복습 ' + count + '개 · 오늘 다시 확인해요' : '줄 읽기 5분 · 속도 확인 3분 · 복습 2분';
@@ -823,6 +874,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
     pause();
     if (!routine) return;
     song.value = free.song;
+    tempo = free.tempo;
     flow.checked = free.flow;
     script = free.script;
     routine = null;
@@ -834,11 +886,19 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
     var day = todayKey(), last = lsGet(routineKey, null);
     if (last && (!sets[last.song] || !(last.row >= 0 && last.row < 12) ||
         !(last.ms >= 0 && last.ms <= bounds[3]) || !last.total || !last.right || !last.seen || !last.reviewed)) last = null;
-    free = { song:song.value, flow:flow.checked, script:script };
+    free = { song:song.value, flow:flow.checked, script:script, tempo:tempo };
+    if (last && validTempo(last.tempo)) tempo = Number(last.tempo);
     routine = last && last.day === day ? last : {
       day:day, ms:0, song:last ? (last.song + 1) % sets.length : 0, row:0, lines:0,
       total:[0,0,0], right:[0,0,0], seen:[], reviewed:{}
     };
+    // 이전 버전에서 당일 연습 도중 업그레이드해도 남은 시간을 이어 간다.
+    routine.tempo = tempo;
+    if (!validTempo(routine.startTempo)) routine.startTempo = tempo;
+    if (!validTempo(routine.ceiling)) routine.ceiling = Math.min(210, tempo + 20);
+    if (!Array.isArray(routine.samples)) routine.samples = [];
+    if (!Array.isArray(routine.hints)) routine.hints = [];
+    updateRecord();
     $('pace').dataset.routine = 'active';
     $('routineHead').hidden = false;
     flow.checked = true;
@@ -864,10 +924,11 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
     }
     var note = '';
     if (!over) {
-      if (!running) note = '시간이 멈췄어요. 준비되면 이어서 하세요.';
+      if (routine.showUntil > routine.ms) note = routine.change;
+      else if (!running) note = '시간이 멈췄어요. 준비되면 이어서 하세요.';
       else if (step === 0) note = sets[song.value].title + '  ·  모르는 글자를 누르면 발음이 보여요.';
-      else if (step === 1) note = '세 칸을 읽고 가려진 칸의 발음을 고르세요.';
-      else note = weak.length ? '헷갈린 글자부터 소리의 위치를 찾아보세요.' : '남은 시간은 오늘 읽은 글자로 복습해요.';
+      else if (step === 1) note = '자동 ' + tempo + ' BPM · 가린 칸의 발음을 고르세요.';
+      else note = '자동 ' + tempo + ' BPM · ' + (weak.length ? '헷갈린 소리의 위치를 찾으세요.' : '오늘 읽은 글자를 복습해요.');
     }
     if ($('routineNote').textContent !== note) $('routineNote').textContent = note;
     $('routineNote').hidden = over;
@@ -904,6 +965,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
     $('pace').dataset.routine = 'done';
     $('routineResult').hidden = false;
     $('routineLines').textContent = routine.lines + '줄';
+    $('routinePace').textContent = '오늘 시작 ' + routine.startTempo + '  →  내일 시작 ' + tempo + ' BPM';
     $('routineScore').textContent = routine.right[1] + ' / ' + routine.total[1];
     $('routineReview').textContent = routine.right[2] + ' / ' + routine.total[2];
     var again = deck.filter(function (ch) { return record[ch] && record[ch].missed; });
@@ -912,6 +974,7 @@ window.createPace = function ($, lsGet, lsSet, shuffled, settings, kana, todayKe
     $('routineDone').focus({preventScroll:true});
   }
   function beginStep(index) {
+    if (index === 2 && step === 1) routine.samples = [];
     step = index;
     $('stage').scrollTop = 0;
     if (step === 0) {
