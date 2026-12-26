@@ -1997,9 +1997,30 @@ progress::-moz-progress-bar {background:var(--accent)}
   #pace[data-routine] #speedCheck .pace-scene {min-height:110px}
   #pace[data-routine] #speedCheck .pace-actions {margin:4px 0}
 }
-#pace[data-routine] .pace-tempo::before {content:'자동';color:var(--accent);font-size:.85rem;font-weight:700}
+#pace[data-routine] .pace-tempo,#pace:not([data-routine]) #kanaSpeeds {display:none}
+#kanaSpeeds {display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;font-weight:700;font-variant-numeric:tabular-nums}
+#kanaSpeeds [role=group] {display:flex;align-items:center;justify-content:center;gap:10px}
+#kanaSpeeds span {font-size:.9rem;color:var(--fg-2);margin-right:4px}
+#kanaSpeeds output {min-width:4.7em;text-align:center;color:var(--accent)}
+#kanaSpeeds .btn {width:44px;height:44px;font-size:1.15rem;padding:0}
+#routinePace p {font-size:.82rem;color:#dbe8ff;margin-bottom:5px}
+#routinePace div {display:flex;gap:26px;justify-content:center}
+#routinePace span {font-size:.88rem;white-space:nowrap}
+#routinePace b {font-variant-numeric:tabular-nums;color:#ffdf9e;margin-left:5px}
+@media(max-width:620px) {
+  #kanaSpeeds {gap:8px}
+  #kanaSpeeds [role=group] {display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:4px;text-align:center}
+  #kanaSpeeds span {grid-column:1/-1;margin:0;font-size:.82rem}
+  #kanaSpeeds output {min-width:0;font-size:1rem}
+  #kanaSpeeds .btn {width:40px;height:42px}
+  #routinePace div {gap:16px}
+  #routinePace b {display:block;margin:2px 0 0;font-size:1rem}
+  #routinePace span {min-width:40%}
+}
 #routinePace {font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:8px}
 @media(max-height:510px) {
   #routinePace {font-size:.84rem;margin-bottom:2px}
+  #routinePace p {display:inline;margin-right:12px}
+  #routinePace div {display:inline-flex;gap:14px}
   #routineResult dl {margin-block:5px}
 }
