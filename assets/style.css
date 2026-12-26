@@ -2024,3 +2024,45 @@ progress::-moz-progress-bar {background:var(--accent)}
   #routinePace div {display:inline-flex;gap:14px}
   #routineResult dl {margin-block:5px}
 }
+
+/* 낱말 조합 */
+#pace:has(#paceWords[aria-pressed=true]) :is(.pace-mixer,#speedRecord) {display:none}
+#wordRecord {margin:22px auto 12px}
+#wordRecord .speed-summary {justify-content:flex-start;gap:6px;flex-wrap:wrap}
+#wordRecord h2 {margin-right:auto}
+#wordRecord .btn {font-size:.82rem;padding:8px;min-height:38px}
+#wordTip {margin:6px 0 14px;font-size:.88rem;color:var(--fg-2)}
+#wordGroups {display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#wordGroups button {text-align:left;border:1px solid transparent;border-radius:15px;padding:14px;background:var(--bg-elev);color:var(--fg);box-shadow:var(--paper-shadow);cursor:pointer;font:inherit;position:relative}
+#wordGroups strong {display:block;font-size:.94rem;letter-spacing:-.035em}
+#wordGroups span {display:block;margin-top:8px;color:var(--fg-2);font-size:.78rem;font-variant-numeric:tabular-nums}
+#wordGroups b {display:block;margin-top:7px;color:var(--accent);font-size:.78rem}
+#wordGroups button[aria-pressed=true],#wordRecord .btn[aria-pressed=true] {background:var(--accent-sunk);border-color:var(--accent);color:var(--accent)}
+@media(hover:hover) {#wordGroups button:hover {border-color:var(--accent)}}
+.word-quiz #speedFlash:not(:empty) {display:flex;justify-content:center;align-items:center;gap:.1em;white-space:nowrap;max-width:none;font-size:min(56px,calc(86cqw / var(--letters,15)))}
+.word-quiz #speedFlash:has(span) {font-size:min(40px,calc(79cqw / var(--letters)))}
+.word-quiz #speedFlash .beat {color:#ffdf9e}
+.word-quiz #speedMessage {white-space:pre-line;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.word-quiz #speedChoices {max-width:680px;container-type:inline-size}
+.word-quiz #speedChoices button.btn {font:700 min(22px,calc(44cqw / var(--longest)))/1.4 var(--f-jp);white-space:nowrap}
+#routineWordResult {margin:0 0 12px;font-weight:700}
+@media(max-width:790px) {
+  #wordGroups {grid-template-columns:repeat(2,1fr);gap:7px}
+  #wordGroups button {padding:10px}
+  #wordGroups strong {font-size:.86rem}
+  #wordGroups span {font-size:.73rem}
+}
+@media(max-width:510px) {
+  #paceModes button {font-size:.78rem;white-space:nowrap}
+  #paceModes #paceWeak {flex:1.15}
+  .word-quiz #speedChoices {grid-template-columns:1fr}
+  .word-quiz #speedChoices button.btn {font-size:1.08rem;min-height:43px;padding:4px}
+  #speedCheck.word-quiz:has(#speedChoices:not([hidden])) .pace-scene {min-height:130px}
+}
+@media(max-height:510px) and (min-width:511px) {
+  .word-quiz #speedChoices {grid-template-columns:repeat(2,1fr);gap:5px}
+  .word-quiz #speedChoices button.btn {font-size:min(17px,calc(44cqw / var(--longest)))}
+  #speedCheck.word-quiz .pace-scene {min-height:86px}
+  .word-quiz #speedFlash:not(:empty) {font-size:min(26px,calc(79cqw / var(--letters,15)));margin:0 auto}
+  .word-quiz #speedMessage {font-size:.82rem;margin-top:3px}
+}

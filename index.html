@@ -22,7 +22,7 @@ try{
 </script>
 
 <!-- ?v= 는 캐시 무효화용. CSS/JS 고칠 때 숫자만 올리면 새로고침에서 확실히 반영된다 -->
-<link rel="stylesheet" href="assets/style.css?v=95">
+<link rel="stylesheet" href="assets/style.css?v=96">
 
 <!-- 데이터: 없는 파일은 조용히 무시된다 (fetch 없음, script 태그만).
      여기 있는 건 시작 화면이 쓰는 것뿐이다 — 개수표와 かな(3KB).
@@ -153,12 +153,13 @@ try{
       <section id="routineResult" class="pace-scene" hidden>
         <h2 tabindex="-1" id="routineDone">오늘의 속독을 마쳤어요</h2>
         <dl><div><dt>줄 읽기</dt><dd id="routineLines"></dd></div>
-          <div><dt>속도 확인</dt><dd id="routineScore"></dd></div>
-          <div><dt>복습</dt><dd id="routineReview"></dd></div></dl>
+          <div><dt>가나 확인</dt><dd id="routineScore"></dd></div>
+          <div><dt>가나 복습</dt><dd id="routineReview"></dd></div></dl>
         <div id="routinePace">
           <p>오늘 시작 → 내일 시작 <small>(BPM)</small></p>
           <div><span>히라가나 <b id="routineHira"></b></span><span>가타카나 <b id="routineKata"></b></span></div>
         </div>
+        <p id="routineWordResult"></p>
         <p id="routineTomorrow"></p>
         <p id="routineKana" lang="ja"></p>
         <div class="pace-actions">
@@ -169,6 +170,7 @@ try{
       <nav id="paceModes" aria-label="속독 연습 종류">
         <button type="button" id="paceLines" aria-pressed="true">줄 읽기</button>
         <button type="button" id="paceAssess" aria-pressed="false">속도 확인</button>
+        <button type="button" id="paceWords" aria-pressed="false">낱말 조합</button>
         <button type="button" id="paceWeak" aria-pressed="false">헷갈림 <span id="weakCount">0</span></button>
       </nav>
       <div id="pacePractice">
@@ -239,6 +241,11 @@ try{
         <label><input type="checkbox" id="paceFlow"> 12줄 연속</label>
         <p id="paceTip"></p>
       </div>
+      <section id="wordRecord" hidden>
+        <div class="speed-summary"><h2>조합별 기록</h2><button class="btn" type="button" id="wordWeak" hidden></button><button class="btn" type="button" id="wordAuto">자동 추천</button></div>
+        <p id="wordTip"></p>
+        <div id="wordGroups"></div>
+      </section>
       <div class="pace-track" id="speedRecord">
         <div class="speed-summary"><h2 id="speedLabel">속도 확인</h2><strong id="speedTotal"></strong></div>
         <progress id="speedBar" aria-label="제한 시간 안에 두 번 맞힌 가나"></progress>
@@ -770,6 +777,7 @@ try{
 
     </details><details name="help-section" data-help="pace"><summary>가라오케 속독</summary>
       <p class="hint">오늘의 속독 10분은 줄 읽기 5분, 속도 확인 3분, 헷갈림 복습 2분 순으로 자동 진행해요. 힌트를 열거나 자리를 비우면 시간이 멈춥니다. 당일에는 홈에서 이어 할 수 있어요. 한 번 헷갈린 글자는 오늘 맞혀도 다음 날 다시 나옵니다.</p>
+      <p class="hint">낱말 조합은 단어가 사라지면 다른 문자로 쓴 같은 발음을 4초 안에 고르는 연습이에요. ー는 그대로 둬요. 3초를 넘겨 맞혀도 정답이지만, 오답과 함께 복습해요. 같은 낱말을 두 번 연속 3초 안에 맞히면 집중 연습에서 빠져요. 오늘 막힌 낱말은 다음 날 한 번 더 확인해요.</p>
       <p class="hint">오늘의 속독은 히라가나와 가타카나 속도를 따로 기억해요. 섞인 줄은 두 문자의 칸별 읽기 시간을 합쳐 한 줄 내내 같은 박자로 읽어요. 장음은 앞 글자에 맞춥니다. 속도 확인과 복습은 출제된 문자의 속도로 진행해요.</p>
       <p class="hint">문자별로 속도 확인 10문제 중 9개 이상 정답, 2초 안에 맞힌 문제 7개 이상, 맞힌 가나 4종 이상이면 10 BPM 빨라져요. 하루 최대 상승 폭은 각각 20 BPM이에요. 같은 문자에서 최근 6문제 중 3번 틀리거나 30초 안에 서로 다른 힌트 3개를 보면 그 문자만 10 BPM 느려져요. 자유 연습 속도는 따로 저장됩니다.</p>
       <p class="hint">줄 읽기에서 모르는 글자를 누르면 멈추고 그 소리만 한글로 보여 줍니다. 다시 누르거나 이어 읽으면 사라져요. 한글은 가까운 소리를 적은 참고 표기입니다.</p>
@@ -789,7 +797,8 @@ try{
 </div>
 
 <script src="assets/meaning.js?v=1"></script>
-<script src="assets/pace.js?v=5"></script>
+<script src="assets/pace-words.js?v=1"></script>
+<script src="assets/pace.js?v=6"></script>
 <script src="assets/app.js?v=92"></script>
 </body>
 </html>
