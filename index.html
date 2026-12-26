@@ -22,7 +22,7 @@ try{
 </script>
 
 <!-- ?v= 는 캐시 무효화용. CSS/JS 고칠 때 숫자만 올리면 새로고침에서 확실히 반영된다 -->
-<link rel="stylesheet" href="assets/style.css?v=91">
+<link rel="stylesheet" href="assets/style.css?v=92">
 
 <!-- 데이터: 없는 파일은 조용히 무시된다 (fetch 없음, script 태그만).
      여기 있는 건 시작 화면이 쓰는 것뿐이다 — 개수표와 かな(3KB).
@@ -134,13 +134,20 @@ try{
         <h1 id="paceTitle">가라오케 속독</h1>
         <select id="paceSong" aria-label="연습할 글"></select>
       </header>
+      <nav id="paceModes" aria-label="속독 연습 종류">
+        <button type="button" id="paceLines" aria-pressed="true">줄 읽기</button>
+        <button type="button" id="paceAssess" aria-pressed="false">속도 확인</button>
+        <button type="button" id="paceWeak" aria-pressed="false">헷갈림 <span id="weakCount">0</span></button>
+      </nav>
+      <div id="pacePractice">
       <div class="pace-scene">
         <div class="pace-info"><span id="paceCount"></span><span id="paceState" role="status"></span></div>
-        <progress id="paceProgress" max="12" value="0" aria-label="읽은 줄"></progress>
+        <progress id="paceProgress" max="12" value="0" aria-label="재생한 줄"></progress>
         <div id="paceLyrics">
           <p id="paceNow" lang="ja"></p>
           <p id="paceNext" lang="ja"></p>
           <p id="paceHint" hidden></p>
+          <p id="paceKorean" role="status" hidden></p>
         </div>
         <div id="paceTest" hidden>
           <h2 id="paceQuestion" tabindex="-1">마지막에 읽은 줄은?</h2>
@@ -153,6 +160,23 @@ try{
         <button type="button" class="start" id="pacePlay">읽기 시작</button>
         <button type="button" class="btn" id="paceTick" aria-pressed="false">박자음</button>
       </div>
+      </div>
+      <section id="speedCheck" aria-label="속도 확인" hidden>
+        <div class="pace-scene">
+          <div class="pace-info"><span id="speedCount"></span><span id="speedTime"></span></div>
+          <progress id="speedTimer" value="0" max="1" aria-label="남은 시간"></progress>
+          <div class="speed-center">
+            <h2 id="speedPrompt" role="status"></h2>
+            <div id="speedFlash" lang="ja"></div>
+            <p id="speedMessage" role="status"></p>
+          </div>
+        </div>
+        <div id="speedChoices" hidden></div>
+        <div class="pace-actions">
+          <button id="speedAction" type="button" class="start">확인 시작</button>
+          <button id="speedSkip" type="button" class="btn" hidden>모르겠어요</button>
+        </div>
+      </section>
       <div class="pace-mixer">
         <div class="pace-script" role="group" aria-label="글자 종류">
           <button type="button" data-script="mix">혼합</button>
@@ -169,15 +193,21 @@ try{
         <label><input type="checkbox" id="paceFlow"> 12줄 연속</label>
         <p id="paceTip"></p>
       </div>
-      <div class="pace-track">
+      <div class="pace-track" id="speedRecord">
+        <div class="speed-summary"><h2 id="speedLabel">속도 확인</h2><strong id="speedTotal"></strong></div>
+        <progress id="speedBar" aria-label="제한 시간 안에 두 번 맞힌 가나"></progress>
+        <p id="speedRule"></p>
+        <p id="weakList" lang="ja" hidden></p>
+      </div>
+      <div class="pace-track" id="paceExposure">
         <div class="pace-stats">
-          <h2 id="paceTrackTitle">전체 진도</h2>
+          <h2 id="paceTrackTitle">재생 기록</h2>
           <span id="paceGlyphs"></span>
           <span id="paceLoans"></span>
           <span id="paceExtra"></span>
           <button type="button" class="btn" id="paceContinue">남은 연습</button>
         </div>
-        <progress id="paceBar" aria-label="전체 속독 진도"></progress>
+        <progress id="paceBar" aria-label="재생한 표기"></progress>
         <details id="paceDetails">
           <summary>남은 글자와 영어 단어 보기</summary>
           <div id="paceInventory"></div>
@@ -693,9 +723,11 @@ try{
     <p class="hint">연속 듣기는 현재 문장부터 기사 끝까지 읽습니다. 일시정지한 뒤 이어서 듣거나, 다른 문장을 눌러 그곳부터 들을 수 있습니다.</p>
 
     </details><details name="help-section" data-help="pace"><summary>가라오케 속독</summary>
+      <p class="hint">줄 읽기에서 모르는 글자를 누르면 멈추고 그 소리만 한글로 보여 줍니다. 다시 누르거나 이어 읽으면 사라져요. 한글은 가까운 소리를 적은 참고 표기입니다.</p>
+      <p class="hint">속도 확인은 가나 세 칸을 잠깐 보여 준 뒤 한 칸의 발음을 물어요. 3초 안에 두 번 연속 맞힌 글자만 해당 BPM에서 통과합니다. 재생 기록은 따로 저장해요. 헷갈림에서는 힌트를 본 글자와 틀리거나 늦은 글자만 골라 소리의 위치를 물어봅니다. 숫자 키로도 답할 수 있어요.</p>
       <p class="hint">밑줄을 따라 소리 내어 읽으면서 아래 줄을 미리 보세요. 한 박자에 두 칸씩 읽습니다. きゃ는 한 칸, きって는 き・っ・て 세 칸, コーヒー는 네 칸이에요. 박자음을 켜면 박자마다 짧은 소리가 납니다.</p>
       <p class="hint">네 줄마다 마지막 줄을 고르세요. 12줄 연속을 켜면 문제 없이 끝까지 읽을 수 있습니다. 결과는 처음 고른 답을 기준으로 해요. 헷갈린 구간은 속도를 낮춰 다시 읽거나 그대로 넘어갈 수 있어요. 속도는 언제든 조절할 수 있고, 멈춘 뒤 표기를 바꾸면 현재 줄부터 다시 읽어요.</p>
-      <p class="hint">문장 6편 뒤에는 영어 단어 24개를 두 표기로 읽고 글자 리듬 4편과 작은 글자·옛 가나 비교로 마무리해요. 글자 리듬은 모양과 소리를 구분하는 훈련이라 낱말이 아닌 조합, 드문 표기도 나옵니다. 각 줄을 끝까지 재생했을 때만 진도에 들어가요. 남은 연습을 누르면 원래 표기로 돌아가 빠진 줄을 다시 보여 줍니다.</p>
+      <p class="hint">문장 6편 뒤에는 영어 단어 24개를 두 표기로 읽고 글자 리듬 4편과 작은 글자·옛 가나 비교로 마무리해요. 글자 리듬은 모양과 소리를 구분하는 훈련이라 낱말이 아닌 조합, 드문 표기도 나옵니다. 끝까지 재생한 줄은 재생 기록에 들어가요. 남은 연습을 누르면 원래 표기로 돌아가 빠진 줄을 다시 보여 줍니다.</p>
     </details><details name="help-section" data-help="kana"><summary>가나 연습</summary>
     <div class="keys">
       <div><kbd>a</kbd><kbd>b</kbd><kbd>c</kbd> 로마자를 입력하면 맞는 순간 다음 글자로</div>
@@ -708,7 +740,7 @@ try{
 </div>
 
 <script src="assets/meaning.js?v=1"></script>
-<script src="assets/pace.js?v=1"></script>
+<script src="assets/pace.js?v=2"></script>
 <script src="assets/app.js?v=91"></script>
 </body>
 </html>

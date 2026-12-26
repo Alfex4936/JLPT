@@ -1858,3 +1858,65 @@ progress::-moz-progress-bar {background:var(--accent)}
   .card:not(.is-read):not(.is-drill) {gap:8px}
   .card:not(.is-read):not(.is-drill) .rule {margin-block:4px}
 }
+
+/* 줄 읽기와 별개로 표시 시간을 제한하는 가나 확인 */
+#paceModes {display:flex;gap:4px;background:var(--bg-sunk);border-radius:14px;padding:4px;margin:0 0 16px}
+#paceModes button {flex:1;min-height:42px;padding:6px;border:0;border-radius:11px;background:transparent;color:var(--fg-2);font:700 .9rem var(--f-ui);cursor:pointer}
+#paceModes button[aria-pressed=true] {background:var(--bg-elev);color:var(--accent);box-shadow:var(--paper-shadow)}
+#weakCount {font-variant-numeric:tabular-nums;margin-left:3px}
+#paceNow button {display:inline-block;vertical-align:baseline;font:inherit;color:inherit;line-height:inherit;border:0;background:transparent;padding:0;text-shadow:inherit;cursor:pointer}
+#paceNow button[aria-pressed=true],#paceNow button:focus-visible {color:#ffe1a0;text-decoration:underline;text-underline-offset:.15em}
+#paceKorean {margin-top:10px;color:#ffe5ab;font:700 1rem/1.5 var(--f-ui);text-shadow:0 1px 4px #06122b;word-break:keep-all}
+#pacePractice .pace-scene {min-height:clamp(240px,39dvh,400px)}
+#speedCheck .pace-scene {min-height:clamp(225px,34dvh,320px)}
+#speedTimer {margin-top:12px;--bg-sunk:#42547a;--accent:#ffd393}
+.speed-center {margin:auto 0;text-align:center;padding:12px 0;word-break:keep-all}
+#speedPrompt {font-size:clamp(1.1rem,2.3vw,1.5rem);letter-spacing:-.04em}
+#speedFlash {display:grid;grid-template-columns:repeat(3,1fr);max-width:12em;margin:8px auto;line-height:1.45;font:700 min(13cqw,64px)/1.45 var(--f-jp);text-shadow:0 2px 7px #061832}
+#speedFlash:empty {display:none}
+#speedFlash .asked {color:#ffdb93;text-decoration:underline;text-underline-offset:.1em}
+#speedMessage {max-width:26em;margin:10px auto 0;font:500 1rem/1.7 var(--f-ui);text-shadow:0 1px 4px #061832}
+#speedChoices {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px auto 0;max-width:520px}
+#speedChoices .btn {min-height:54px;background:var(--bg-elev);font-weight:700;font-size:1.05rem;color:var(--fg)}
+#speedAction {min-width:164px;background:var(--accent);color:var(--bg-elev)}
+#speedSkip {min-height:42px}
+#pace:has(#speedCheck:not([hidden])) .pace-mixer {justify-content:center;padding:8px}
+#speedRecord {margin:12px 0}
+.speed-summary {display:flex;justify-content:space-between;align-items:center}
+.speed-summary h2,#speedTotal {font-size:1rem;letter-spacing:-.025em}
+#speedTotal {color:var(--accent);font-variant-numeric:tabular-nums}
+#speedRule {font-size:.84rem;line-height:1.65;color:var(--fg-2);word-break:keep-all}
+#weakList {color:var(--accent);margin-top:8px;word-spacing:.25em;font:500 1.1rem/1.7 var(--f-jp)}
+@media(hover:hover) {
+  #paceNow button:hover {color:#ffda99}
+  #speedChoices .btn:hover,#paceModes button:hover {background:var(--accent-sunk);color:var(--accent)}
+}
+@media(max-width:620px) {
+  #paceModes {margin-bottom:10px}
+  #paceModes button {padding-inline:2px;font-size:.82rem;min-height:38px}
+  #pacePractice .pace-scene {min-height:clamp(212px,32dvh,276px)}
+  #speedCheck .pace-scene {min-height:clamp(185px,30dvh,250px)}
+  #speedMessage {font-size:.9rem}
+  #speedChoices .btn {min-height:48px}
+  #speedChoices {gap:7px;margin-top:10px}
+  #speedCheck .pace-actions {margin:10px 0}
+}
+@media(max-height:510px) {
+  #pacePractice .pace-scene,#speedCheck .pace-scene {min-height:120px}
+  #paceModes {margin-bottom:6px}
+  #paceModes button {min-height:30px}
+  #speedFlash {font-size:min(11cqw,10dvh);margin:0 auto}
+  #speedChoices {grid-template-columns:repeat(4,1fr);margin-top:6px}
+  #speedChoices .btn {min-height:38px;font-size:.85rem;padding:4px}
+  .speed-center {padding:4px 0}
+  #speedCheck .pace-actions {margin:6px 0}
+}
+#speedChoices:has(:nth-child(3):last-child) {grid-template-columns:repeat(3,1fr)}
+#speedChoices .btn {padding-inline:4px}
+#speedCheck:has(#speedAction[hidden]) ~ #speedRecord #weakList {display:none}
+@media(max-height:450px) {
+  #pace:has(#speedCheck:not([hidden])) .pace-head {display:none}
+  #pace:has(#speedCheck:not([hidden])) {margin-top:6px}
+  #speedCheck .pace-scene {padding-block:6px}
+  #speedTimer {margin-top:6px}
+}
